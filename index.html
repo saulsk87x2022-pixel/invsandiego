@@ -1026,6 +1026,7 @@
       <div id="localQueuePill" class="save-pill" title="Cola local anti-duplicados en localStorage. Solo se vacía al recibir ackIds del servidor.">
         <span class="save-dot"></span>
         <span id="localQueueText">Cola: 0 pend.</span>
+        <button type="button" id="btnClearLocalQueue" onclick="clearStuckLocalQueue()" style="display:none; margin-left:4px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.5); color:#fecaca; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:700; cursor:pointer;" title="Vaciar eventos atascados en la cola local">Limpiar Cola</button>
       </div>
 
       <!-- FASE GLOBAL -->
@@ -3375,7 +3376,19 @@
         const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) persistentEventQueue = parsed;
+          if (Array.isArray(parsed)) {
+            const cutoff = Date.now() - (12 * 60 * 60 * 1000);
+            persistentEventQueue = parsed.filter(ev =>
+              ev &&
+              typeof ev === 'object' &&
+              ev.id_evento &&
+              ev.hoja_conteo &&
+              (Number(ev.created_at) || 0) >= cutoff
+            );
+            if (persistentEventQueue.length !== parsed.length) {
+              localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(persistentEventQueue));
+            }
+          }
         }
       } catch (e) {
         persistentEventQueue = [];
@@ -3393,10 +3406,26 @@
     function updateLocalQueueBadge() {
       const pill = document.getElementById('localQueuePill');
       const txt = document.getElementById('localQueueText');
+      const btn = document.getElementById('btnClearLocalQueue');
       if (!pill || !txt) return;
       const count = persistentEventQueue.length;
       pill.classList.toggle('pending', count > 0);
       txt.textContent = count > 0 ? `Cola: ${count} pend.` : 'Cola: 0 OK';
+      if (btn) btn.style.display = count > 0 ? 'inline-block' : 'none';
+    }
+
+    function clearStuckLocalQueue() {
+      const count = persistentEventQueue.length;
+      if (count === 0) {
+        toast('La cola local ya está limpia (0 pendientes).', 'info');
+        return;
+      }
+      if (!confirm(`¿Limpiar ${count} evento(s) atascado(s) en la cola local de este dispositivo?`)) return;
+      persistentEventQueue = [];
+      saveEventQueueToLocalStorage();
+      setCloudPill('ok', 'Cola limpia');
+      pullFromGoogleSheets(true);
+      toast('Cola local vaciada y sincronizada con la nube.', 'success');
     }
 
     function enqueueAntiDuplicateEvent(evData) {
@@ -3521,8 +3550,20 @@
         if (res && res.ok) {
           // Vaciar de localStorage ÚNICAMENTE los eventos confirmados por ackIds
           const ackSet = new Set(Array.isArray(res.ackIds) ? res.ackIds : []);
-          if (ackSet.size > 0) {
-            persistentEventQueue = persistentEventQueue.filter(ev => !ackSet.has(ev.id_evento));
+          const sentIds = new Set(batch.map(ev => ev.id_evento));
+          let changedQueue = false;
+
+          persistentEventQueue = persistentEventQueue.filter(ev => {
+            if (!ev || !ev.id_evento) { changedQueue = true; return false; }
+            if (ackSet.has(ev.id_evento)) { changedQueue = true; return false; }
+            if (sentIds.has(ev.id_evento)) {
+              ev._okRetries = (Number(ev._okRetries) || 0) + 1;
+              if (ev._okRetries >= 4) { changedQueue = true; return false; }
+            }
+            return true;
+          });
+
+          if (changedQueue) {
             saveEventQueueToLocalStorage();
           }
           const now = new Date();
