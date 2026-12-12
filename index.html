@@ -347,10 +347,12 @@
     }
     .ls-item-title {
       font-weight: 700;
-      font-size: 12.5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 13px;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
+      word-break: break-word;
+      line-height: 1.3;
     }
     .ls-item-meta {
       font-size: 11px;
@@ -801,8 +803,21 @@
       flex: 0 0 auto;
     }
     body.ui-phone .live-search-dropdown {
-      left: 6px;
-      right: 6px;
+      left: 4px;
+      right: 4px;
+      max-height: 55vh;
+    }
+    body.ui-phone .ls-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      padding: 9px 10px;
+    }
+    body.ui-phone .ls-item-main {
+      width: 100%;
+    }
+    body.ui-phone .ls-item-title {
+      font-size: 13.5px;
     }
     body.ui-phone .table-wrap {
       -webkit-overflow-scrolling: touch;
@@ -985,11 +1000,6 @@
         📦 DATA Maestro (<span id="top-cnt-data">0</span>)
       </button>
 
-      <!-- BOTÓN SINCRONIZAR 2 PERSONAS -->
-      <button class="btn btn-purple btn-sm" onclick="openTeamSyncModal()" title="Pasar o recibir los conteos entre Persona 1 y Persona 2">
-        🤝 Pasar / Recibir Conteos
-      </button>
-
       <button class="btn btn-sm" onclick="exportBackupJSON()" title="Descargar respaldo completo en JSON">💾 Respaldo</button>
       <label class="btn btn-sm" style="cursor:pointer;" title="Restaurar respaldo JSON">
         📂 Restaurar
@@ -1101,11 +1111,6 @@
             <div class="card-subtitle">Escanea código de barras o busca Producto / Cód. Stellar en el <strong>Cajón 1</strong> (solo SKUs de este conteo). Al presionar <strong>Enter</strong> en cantidad, regresa al instante.</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:7px; flex-shrink:0;">
-            <button class="btn btn-purple btn-sm" onclick="openTeamSyncModal()">🤝 Recibir Conteo_2 / Enviar</button>
-            <label class="btn btn-primary btn-sm">
-              📥 Importar Lista
-              <input type="file" accept=".xlsx,.xls,.xlsm,.csv,.txt" style="display:none;" onchange="handleFileImport(event, 'C1')" />
-            </label>
             <button class="btn btn-success btn-sm" onclick="openPasteModal('C1')">📋 Pegar Filas</button>
             <button class="btn btn-sm" onclick="syncRowsBetweenConteos(1, 2)" title="Copiar estructura de productos de Conteo 1 hacia Conteo 2">➡️ Copiar Lista a C2</button>
             <button class="btn btn-sm" onclick="addEmptyConteoRow(1)">➕ Nueva Fila (Stellar)</button>
@@ -1189,11 +1194,6 @@
             <div class="card-subtitle">Escanea código de barras o busca Producto / Cód. Stellar en el <strong>Cajón 1</strong> (solo SKUs en Conteo_2 / Conteo_1). Al presionar <strong>Enter</strong> regresa al instante.</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:7px; flex-shrink:0;">
-            <button class="btn btn-purple btn-sm" onclick="openTeamSyncModal()">🤝 Enviar Conteo_2 / Recibir</button>
-            <label class="btn btn-primary btn-sm">
-              📥 Importar Lista
-              <input type="file" accept=".xlsx,.xls,.xlsm,.csv,.txt" style="display:none;" onchange="handleFileImport(event, 'C2')" />
-            </label>
             <button class="btn btn-success btn-sm" onclick="openPasteModal('C2')">📋 Pegar Filas</button>
             <button class="btn btn-sm" onclick="syncRowsBetweenConteos(2, 1)" title="Copiar estructura de productos de Conteo 2 hacia Conteo 1">⬅️ Copiar Lista a C1</button>
             <button class="btn btn-sm" onclick="addEmptyConteoRow(2)">➕ Nueva Fila (Stellar)</button>
@@ -1274,7 +1274,6 @@
             <div class="card-subtitle">Compara Persona 1 vs Persona 2 por almacén. Si <code>Conteo 1 ≠ Conteo 2</code>, ingresa el <strong>Conteo 3</strong> de desempate para calcular la <strong>Cant. Def.</strong></div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <button class="btn btn-purple btn-sm" onclick="openTeamSyncModal()">🤝 Cargar Conteo 2 de Persona 2</button>
             <select id="filterLocStatus" class="select" onchange="locPage=1; renderConsolidadoUbicacion()">
               <option value="ALL">Todos los estatus</option>
               <option value="Diferencia">⚠️ Solo con Diferencia</option>
@@ -1501,77 +1500,6 @@
     </section>
 
   </main>
-
-  <!-- ==================== MODAL SINCRONIZACIÓN 2 PERSONAS ==================== -->
-  <div class="modal-backdrop" id="teamSyncModal">
-    <div class="modal" style="max-width:860px;">
-      <div class="card-header">
-        <div>
-          <div class="card-title">🤝 Intercambio Rápido de Conteos entre 2 Personas (Persona 1 ↔ Persona 2)</div>
-          <div class="card-subtitle">Pasa los datos de <strong>Conteo_2</strong> hacia <strong>Conteo_1</strong> (o viceversa) para cruzar Almacén, Bodega, Piso de Venta y Merma al instante.</div>
-        </div>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('teamSyncModal')">✖</button>
-      </div>
-
-      <div class="sync-grid">
-        <div class="sync-box">
-          <div style="font-weight:800; font-size:13.5px; color:var(--primary);">📤 Paso A — Enviar mi Conteo a mi Compañero</div>
-          <p style="font-size:12px; color:var(--text-muted);">
-            Elige qué conteo quieres enviar. Se genera un archivo ultra-ligero o un código rápido para mandar por WhatsApp / correo / pendrive.
-          </p>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <label style="font-size:12px; font-weight:700;">Conteo a enviar:</label>
-            <select id="syncExportSource" class="select" style="flex:1;">
-              <option value="2" selected>2️⃣ Enviar mi Conteo_2 (Persona 2)</option>
-              <option value="1">1️⃣ Enviar mi Conteo_1 (Persona 1)</option>
-            </select>
-          </div>
-          <button class="btn btn-primary" onclick="exportConteoPackageFile()">
-            💾 Descargar Archivo de Conteo (.json ligero)
-          </button>
-          <button class="btn btn-success" onclick="copyConteoTransferCode()">
-            📋 Copiar Código Rápido para WhatsApp / Chat
-          </button>
-        </div>
-
-        <div class="sync-box">
-          <div style="font-weight:800; font-size:13.5px; color:var(--success);">📥 Paso B — Cargar el Conteo que me Pasaron</div>
-          <p style="font-size:12px; color:var(--text-muted);">
-            Carga el archivo <code>.json</code> o pega el código que te envió tu compañero para cruzarlo y ver todas las diferencias.
-          </p>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div>
-              <label style="font-size:11px; font-weight:700; display:block;">Guardar en:</label>
-              <select id="syncImportDest" class="select" style="width:100%;">
-                <option value="2" selected>📥 Colocar en Conteo_2</option>
-                <option value="1">📥 Colocar en Conteo_1</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:11px; font-weight:700; display:block;">Si ya hay datos:</label>
-              <select id="syncImportMode" class="select" style="width:100%;">
-                <option value="REPLACE" selected>Reemplazar todo el conteo</option>
-                <option value="MERGE_MAX">Combinar / Actualizar SKUs</option>
-              </select>
-            </div>
-          </div>
-          <label class="btn btn-primary" style="cursor:pointer;">
-            📂 Seleccionar Archivo de Conteo (.json)
-            <input type="file" accept=".json,.txt" style="display:none;" onchange="importConteoPackageFile(event)" />
-          </label>
-          <div>
-            <label style="font-size:11px; font-weight:700; display:block; margin-bottom:4px;">O pega aquí el Código Rápido recibido:</label>
-            <textarea id="syncPasteCodeArea" class="textarea mono" style="width:100%; height:72px; font-size:11px;" placeholder="Pega aquí el texto que empieza con STELLAR_SYNC:..."></textarea>
-            <button class="btn btn-success" style="width:100%; margin-top:6px;" onclick="importConteoTransferCode()">
-              ⚡ Procesar Código y Sacar Diferencias
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div id="syncResultBanner" style="margin-top:12px;"></div>
-    </div>
-  </div>
 
   <!-- ==================== MODAL EDITAR INFORMACIÓN DE SKU ==================== -->
   <div class="modal-backdrop" id="editSkuModal">
