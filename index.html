@@ -2437,6 +2437,8 @@
 
       if (state.scanAutoPlusOne) {
         // Solo si el usuario activó explícitamente "+1 Auto"
+        rowObj._awaitingQty = false;
+        rowObj._localTouchedAt = Date.now();
         rowObj[targetLoc] = +(numVal(rowObj[targetLoc]) + 1).toFixed(4);
         const groupAccum = +(numVal(rowObj.almacen) + numVal(rowObj.bodega) + numVal(rowObj.piso) + numVal(rowObj.merma)).toFixed(4);
 
@@ -2462,7 +2464,9 @@
         renderActiveSheetTable();
         input?.focus();
       } else {
-        // MODO POR DEFECTO: NO marca nada automáticamente; ubica la fila y coloca el cursor en la ubicación elegida
+        // MODO POR DEFECTO: NO marca nada automáticamente; bloquea la fila contra el refresco de 5s hasta que se ingrese la cantidad
+        rowObj._awaitingQty = true;
+        rowObj._localTouchedAt = Date.now();
         const groupAccum = +(numVal(rowObj.almacen) + numVal(rowObj.bodega) + numVal(rowObj.piso) + numVal(rowObj.merma)).toFixed(4);
         const locLabel = getLocationDisplayName(targetLoc);
         const currentLocVal = numVal(rowObj[targetLoc]);
@@ -2578,22 +2582,22 @@
             </td>
             <td>${escapeHtml(r.dept || '-')}</td>
             <td>${escapeHtml(r.group || '-')}</td>
-            <td><input id="qty-${r.id}-almacen" class="cell-input cell-num" type="text" value="${r.almacen || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-almacen" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.almacen || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'almacen')"
               onblur="commitQtyEdit(this, '${r.id}', 'almacen', false)"
               onkeydown="handleQtyKeyDown(event, this, '${r.id}', 'almacen')" /></td>
-            <td><input id="qty-${r.id}-bodega" class="cell-input cell-num" type="text" value="${r.bodega || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-bodega" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.bodega || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'bodega')"
               onblur="commitQtyEdit(this, '${r.id}', 'bodega', false)"
               onkeydown="handleQtyKeyDown(event, this, '${r.id}', 'bodega')" /></td>
-            <td><input id="qty-${r.id}-piso" class="cell-input cell-num" type="text" value="${r.piso || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-piso" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.piso || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'piso')"
               onblur="commitQtyEdit(this, '${r.id}', 'piso', false)"
               onkeydown="handleQtyKeyDown(event, this, '${r.id}', 'piso')" /></td>
-            <td><input id="qty-${r.id}-merma" class="cell-input cell-num" type="text" value="${r.merma || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-merma" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.merma || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'merma')"
               onblur="commitQtyEdit(this, '${r.id}', 'merma', false)"
@@ -2622,6 +2626,11 @@
 
     function onQtyFocus(inputEl, rowId, locKey) {
       const row = getActiveSheetList().find(r => r.id === rowId);
+      if (row) {
+        row._awaitingQty = true;
+        row._localTouchedAt = Date.now();
+      }
+      activeHighlightedRowId = rowId;
       const base = row ? numVal(row[locKey]) : 0;
       inputEl.dataset.baseVal = String(base);
       inputEl.dataset.committing = 'false';
@@ -2637,6 +2646,11 @@
       } else if (event.key === 'Escape') {
         event.preventDefault();
         inputEl.dataset.committing = 'true';
+        const row = getActiveSheetList().find(r => r.id === rowId);
+        if (row) {
+          row._awaitingQty = false;
+          row._localTouchedAt = Date.now();
+        }
         const base = numVal(inputEl.dataset.baseVal);
         inputEl.placeholder = '0';
         inputEl.value = base === 0 ? '' : String(base);
@@ -2649,6 +2663,13 @@
       // Candado anti doble-disparo (Enter + onblur)
       if (inputEl.dataset.committing === 'true') return;
       inputEl.dataset.committing = 'true';
+
+      const sheetName = getActiveSheetName();
+      const row = getActiveSheetList().find(r => r.id === rowId);
+      if (row) {
+        row._awaitingQty = false;
+        row._localTouchedAt = Date.now();
+      }
 
       const base = numVal(inputEl.dataset.baseVal);
       const raw = inputEl.value.trim();
@@ -2664,8 +2685,6 @@
         return;
       }
 
-      const sheetName = getActiveSheetName();
-      const row = getActiveSheetList().find(r => r.id === rowId);
       if (!row) return;
 
       // Soporta números positivos (ej. "15" o "+15" -> suma) y negativos (ej. "-5" -> resta)
@@ -2790,8 +2809,11 @@
         bodega: 0,
         piso: 0,
         merma: 0,
-        estado: 'Provisional'
+        estado: 'Provisional',
+        _awaitingQty: true,
+        _localTouchedAt: Date.now()
       };
+      activeHighlightedRowId = newRow.id;
       list.unshift(newRow);
       activePage = 1;
       saveStateNow();
@@ -3655,7 +3677,10 @@
     function mergeRemoteItemsIntoAllGroups(remoteItems) {
       const pendingDeltas = computePendingLocalDeltasMap();
       const activeEl = document.activeElement;
-      const isEditingCell = activeEl && activeEl.classList && activeEl.classList.contains('cell-input');
+      const isEditingCell = Boolean(activeEl && activeEl.classList && activeEl.classList.contains('cell-input'));
+      const editingTr = activeEl ? activeEl.closest('tr[id^="arow-"]') : null;
+      const editingRowId = editingTr ? editingTr.id.replace('arow-', '') : null;
+      const activeSheetName = getActiveSheetName();
 
       const groupedRemote = createEmptySheetsMap();
       for (const it of remoteItems) {
@@ -3706,6 +3731,11 @@
             if (rItem.estado) localRow.estado = rItem.estado;
           }
 
+          // No sobrescribir la fila mientras el usuario escribe su cantidad en ella
+          if (localRow.id === editingRowId || localRow._awaitingQty === true) {
+            continue;
+          }
+
           for (const [frontLoc, srvVal] of [
             ['almacen', numVal(rItem.almacen)],
             ['bodega', numVal(rItem.bodega)],
@@ -3717,9 +3747,14 @@
           }
         }
 
-        // Conservar filas que aún tienen eventos pendientes en cola local aunque aún no estén en Sheets
+        // Conservar filas recién escaneadas en modo "Sin +1 Auto" (_awaitingQty), filas activas, o pendientes en cola local
         if (hasInitialCloudSync) {
           state.sheets[sName] = localList.filter(r => {
+            if (r._awaitingQty === true) return true;
+            if (r.id === activeHighlightedRowId) return true;
+            if (r.id === editingRowId) return true;
+            if (r._localTouchedAt && (Date.now() - r._localTouchedAt) < 120000) return true;
+
             const st = normCode(r.stellar);
             const bc = normCloudBarcode(r.barcode);
             if (!st && !bc) return true;
@@ -3736,7 +3771,8 @@
       hasInitialCloudSync = true;
       saveStateNow();
 
-      if (!isEditingCell) {
+      const hasPendingActiveEntry = (state.sheets[activeSheetName] || []).some(r => r._awaitingQty === true);
+      if (!isEditingCell && !hasPendingActiveEntry) {
         const activePanel = document.querySelector('.tab-panel.active')?.id || 'tab-toma';
         if (activePanel === 'tab-toma') renderActiveSheetTable();
         else if (activePanel === 'tab-consolidado') renderConsolidado4Grupos();
