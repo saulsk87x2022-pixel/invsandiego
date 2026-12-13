@@ -493,51 +493,125 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* DROPDOWN BUSCADOR VIVO EN CONTEO */
+    /* DROPDOWN BUSCADOR VIVO EN CONTEO (COMPACTO 2 LÍNEAS SIN CORTES) */
     .live-search-dropdown {
       position: absolute;
-      left: 12px;
-      right: 12px;
+      left: 10px;
+      right: 10px;
       top: calc(100% - 4px);
       background: var(--surface);
       border: 1.5px solid var(--primary);
-      border-radius: 8px;
-      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
+      border-radius: 9px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24);
       z-index: 60;
-      max-height: 310px;
+      max-height: 46vh;
       overflow-y: auto;
       display: none;
     }
     .live-search-dropdown.open { display: block; }
     .ls-item {
-      padding: 7px 11px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border-light);
       cursor: pointer;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      transition: background-color 0.12s ease;
     }
+    .ls-item:last-child { border-bottom: none; }
     .ls-item:hover, .ls-item.active {
       background: var(--primary-soft);
     }
     .ls-item-main {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
+      width: 100%;
       min-width: 0;
     }
     .ls-item-title {
       font-weight: 700;
       font-size: 13px;
+      color: var(--text);
+      white-space: normal;
       word-break: break-word;
-      line-height: 1.3;
+      line-height: 1.25;
     }
     .ls-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
       font-size: 11px;
       color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+    .code-pill-stellar {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      line-height: 1.35;
+      font-size: 11px;
+    }
+    .code-pill-barra {
+      background: var(--surface-2);
+      border: 1px solid var(--border-light);
+      color: var(--text);
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+    .code-pill-dept {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    /* TARJETAS COMPACTAS DE COINCIDENCIAS OCR EN CÁMARA */
+    .ocr-match-card {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      color: var(--text);
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .ocr-match-card:hover, .ocr-match-card:active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+    .ocr-match-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+      white-space: normal;
+      word-break: break-word;
+    }
+    .ocr-match-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    #phoneCameraVideoWrap.ocr-compact-video {
+      aspect-ratio: 16 / 9 !important;
+      max-height: 165px;
     }
 
     /* KPI GRID */
@@ -1729,11 +1803,11 @@
 
       <div id="phoneCameraStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:8px; min-height:18px;"></div>
 
-      <div style="position:relative; background:#000; border-radius:8px; overflow:hidden; aspect-ratio:4/3;">
+      <div id="phoneCameraVideoWrap" style="position:relative; background:#000; border-radius:8px; overflow:hidden; aspect-ratio:4/3;">
         <video id="phoneCameraVideo" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
         <!-- Guía visual de encuadre para lectura de nombre/etiqueta en modo OCR -->
         <div id="camOcrGuideOverlay" style="display:none; position:absolute; inset:0; pointer-events:none; align-items:center; justify-content:center;">
-          <div style="width:86%; height:44%; border:2px dashed #38bdf8; border-radius:8px; box-shadow:0 0 0 9999px rgba(0,0,0,0.38); display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px;">
+          <div style="width:88%; height:56%; border:2px dashed #38bdf8; border-radius:8px; box-shadow:0 0 0 9999px rgba(0,0,0,0.38); display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px;">
             <span style="background:rgba(15,23,42,0.82); color:#f8fafc; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px;">Encuadra el nombre del producto aquí</span>
           </div>
         </div>
@@ -1749,7 +1823,7 @@
             <input id="camOcrDetectedInput" class="input" type="text" placeholder="Texto leído (puedes corregirlo)..." style="font-size:12px; padding:5px 8px;" oninput="refreshOcrMatchesFromInput()" />
             <button type="button" class="btn btn-sm" onclick="sendOcrTextToMainSearch()" title="Pasar texto al buscador principal">🔎</button>
           </div>
-          <div id="camOcrMatchesList" style="max-height:175px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;"></div>
+          <div id="camOcrMatchesList" style="max-height:36vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
         </div>
       </div>
 
@@ -2431,8 +2505,11 @@
         const it = m.item;
         const tot = +(numVal(it.almacen) + numVal(it.bodega) + numVal(it.piso) + numVal(it.merma)).toFixed(4);
         const badge = m.source === 'ACTIVE'
-          ? `<span class="badge badge-ok">En G${state.activeGroup} C${state.activeConteo}: ${fmtNum(tot)}</span>`
-          : `<span class="badge badge-info">DATA_MAESTRO</span>`;
+          ? `<span class="badge badge-ok" style="margin-left:auto;">G${state.activeGroup} C${state.activeConteo}: ${fmtNum(tot)}</span>`
+          : `<span class="badge badge-info" style="margin-left:auto;">DATA</span>`;
+        const stLabel = escapeHtml(it.stellar || 'S/C');
+        const bcVal = (it.barcode && it.barcode !== '-') ? escapeHtml(it.barcode) : '';
+        const deptVal = it.dept ? escapeHtml(it.dept) : '';
         return `
           <div class="ls-item ${idx === 0 ? 'active' : ''}"
             data-source="${m.source}"
@@ -2442,9 +2519,13 @@
             onmousedown="selectDropdownItem('${m.source}', '${escapeJsAttr(it.id || '')}', '${escapeJsAttr(it.stellar || '')}', '${escapeJsAttr(it.barcode || '')}')">
             <div class="ls-item-main">
               <div class="ls-item-title">${escapeHtml(it.product || '(Sin nombre)')}</div>
-              <div class="ls-item-meta">Stellar: <strong>${escapeHtml(it.stellar)}</strong> | Barra: ${escapeHtml(it.barcode || '-')} | Dep.: ${escapeHtml(it.dept || '-')}</div>
+              <div class="ls-item-meta">
+                <span class="code-pill-stellar">Stellar: ${stLabel}</span>
+                ${bcVal ? `<span class="code-pill-barra">Barra: ${bcVal}</span>` : ''}
+                ${deptVal ? `<span class="code-pill-dept">• ${deptVal}</span>` : ''}
+                ${badge}
+              </div>
             </div>
-            <div>${badge}</div>
           </div>
         `;
       }).join('');
@@ -5512,11 +5593,16 @@
           if (matchedTokens > 0) {
             if (matchedTokens === tokens.length && tokens.length >= 2) score += 15;
             if (inActive) score += 4;
+            const totQty = inActive
+              ? +(numVal(item.almacen) + numVal(item.bodega) + numVal(item.piso) + numVal(item.merma)).toFixed(4)
+              : null;
             candidates.push({
               stellar: st,
               barcode: bc,
               product: item.product || '',
               dept: item.dept || '',
+              inActive,
+              totQty,
               score
             });
           }
@@ -5527,7 +5613,7 @@
         for (let i = 0; i < state.data.length; i++) evaluateItem(state.data[i], false);
 
         candidates.sort((a, b) => b.score - a.score);
-        return candidates.slice(0, 6);
+        return candidates.slice(0, 10);
       }
 
       function renderOcrCandidateMatches(queryText) {
@@ -5545,18 +5631,26 @@
           return;
         }
 
-        listEl.innerHTML = matches.map(m => `
-          <button type="button" class="btn btn-sm"
-            style="width:100%; justify-content:space-between; text-align:left; padding:7px 9px; background:var(--surface); border:1px solid var(--border);"
-            onclick="selectOcrCatalogCandidate('${escapeJsAttr(m.stellar)}', '${escapeJsAttr(m.barcode)}')">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:72%; font-weight:700;">
-              ${escapeHtml(m.product)}
-            </span>
-            <span class="badge badge-info" style="flex-shrink:0;">
-              ${escapeHtml(m.stellar || m.barcode)}
-            </span>
-          </button>
-        `).join('');
+        listEl.innerHTML = matches.map(m => {
+          const stText = escapeHtml(m.stellar || 'S/C');
+          const bcText = (m.barcode && m.barcode !== '-') ? escapeHtml(m.barcode) : '';
+          const deptText = m.dept ? escapeHtml(m.dept) : '';
+          const statusBadge = m.inActive
+            ? `<span class="badge badge-ok" style="margin-left:auto;">G${state.activeGroup} C${state.activeConteo}: ${fmtNum(m.totQty)}</span>`
+            : `<span class="badge badge-info" style="margin-left:auto;">DATA</span>`;
+          return `
+            <button type="button" class="ocr-match-card"
+              onclick="selectOcrCatalogCandidate('${escapeJsAttr(m.stellar)}', '${escapeJsAttr(m.barcode)}')">
+              <div class="ocr-match-title">${escapeHtml(m.product)}</div>
+              <div class="ocr-match-meta">
+                <span class="code-pill-stellar">Stellar: ${stText}</span>
+                ${bcText ? `<span class="code-pill-barra">Barra: ${bcText}</span>` : ''}
+                ${deptText ? `<span class="code-pill-dept">• ${deptText}</span>` : ''}
+                ${statusBadge}
+              </div>
+            </button>
+          `;
+        }).join('');
       }
 
       window.refreshOcrMatchesFromInput = function() {
@@ -5660,11 +5754,13 @@
         const guide = document.getElementById('camOcrGuideOverlay');
         const ocrBox = document.getElementById('camOcrControlsBox');
         const titleEl = document.getElementById('phoneCameraTitle');
+        const videoWrap = document.getElementById('phoneCameraVideoWrap');
 
         if (bBar) bBar.classList.toggle('btn-primary', camMode === 'barcode');
         if (bOcr) bOcr.classList.toggle('btn-primary', camMode === 'ocr');
         if (guide) guide.style.display = camMode === 'ocr' ? 'flex' : 'none';
         if (ocrBox) ocrBox.style.display = camMode === 'ocr' ? 'block' : 'none';
+        if (videoWrap) videoWrap.classList.toggle('ocr-compact-video', camMode === 'ocr');
         if (titleEl) {
           titleEl.textContent = camMode === 'ocr'
             ? `🔤 Leer Nombre (OCR) — ${getActiveSheetName()}`
