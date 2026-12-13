@@ -1137,7 +1137,7 @@
     <button class="tab-btn" id="tabBtn-consolidado" data-tab="tab-consolidado" onclick="switchTab('tab-consolidado')">
       📊 Consolidado 4 Grupos <span class="tab-count" id="cnt-total">0</span>
     </button>
-    <button class="tab-btn" id="tabBtn-desempate" data-tab="tab-desempate" onclick="switchTab('tab-desempate')">
+    <button class="tab-btn" id="tabBtn-consolidado-total" data-tab="tab-consolidado-total" onclick="switchTab('tab-consolidado-total')">
       ⚖️ Consolidado Total <span class="tab-count" id="cnt-diff">0 dif</span>
     </button>
     <button class="tab-btn stellar-tab" id="tabBtn-carga" data-tab="tab-carga" onclick="switchTab('tab-carga')">
@@ -1306,6 +1306,9 @@
             <select id="filterDeptActive" class="select" style="width:140px;" onchange="activePage=1; renderActiveSheetTable()" title="Filtrar por Departamento">
               <option value="">Todos los Dep.</option>
             </select>
+            <select id="filterGroupActive" class="select" style="width:140px;" onchange="activePage=1; renderActiveSheetTable()" title="Filtrar por Grupo">
+              <option value="">Todos los Grupos</option>
+            </select>
             <input id="filterTextActive" class="input" type="text" placeholder="Filtrar tabla..." style="width:145px;" oninput="scheduleActiveTableRender()" />
             <button class="btn btn-primary" onclick="processScannerSubmit()">Ir</button>
             <button class="btn btn-ghost btn-sm" onclick="clearScannerBox()" title="Limpiar buscador">✖</button>
@@ -1364,7 +1367,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">📊 Consolidado General de los 4 Grupos (G1 + G2 + G3 + G4)</div>
-            <div class="card-subtitle">Suma automática de <strong>Conteo 1 (Barrido)</strong> vs <strong>Conteo 2 (Verificación)</strong> en los 4 grupos independientes y aplica los desempates de <strong>Conteo 3</strong>.</div>
+            <div class="card-subtitle">Suma automática de <strong>Conteo 1 (Barrido)</strong> vs <strong>Conteo 2 (Verificación)</strong> en los 4 grupos independientes y consolida las revisiones de <strong>Consolidado Total (Conteo 3)</strong>.</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <select id="filterConsGroup" class="select" onchange="consPage=1; renderConsolidado4Grupos()">
@@ -1411,7 +1414,7 @@
     </section>
 
     <!-- ==================== PESTAÑA 3: CONSOLIDADO TOTAL (AUDITORÍA POR GRUPO Y CONTEO 3) ==================== -->
-    <section id="tab-desempate" class="tab-panel">
+    <section id="tab-consolidado-total" class="tab-panel">
       <div class="card">
         <div class="card-header">
           <div>
@@ -1419,14 +1422,14 @@
             <div class="card-subtitle">Selecciona el grupo en la lista desplegable para ver exactamente de qué grupo sale cada diferencia (<code>C1 ≠ C2</code>) e ingresa la cantidad definitiva para cerrar el consolidado total.</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <select id="filterC3Group" class="select" style="font-weight:700; border-color:var(--primary);" onchange="c3Page=1; renderDesempateC3()" title="Filtrar diferencias por Grupo de trabajo">
+            <select id="filterC3Group" class="select" style="font-weight:700; border-color:var(--primary);" onchange="c3Page=1; renderConsolidadoTotalC3()" title="Filtrar diferencias por Grupo de trabajo">
               <option value="ALL" selected>🌐 Todos los Grupos (G1 + G2 + G3 + G4)</option>
               <option value="1">1️⃣ Grupo 1 (G1 — C1 vs C2)</option>
               <option value="2">2️⃣ Grupo 2 (G2 — C1 vs C2)</option>
               <option value="3">3️⃣ Grupo 3 (G3 — C1 vs C2)</option>
               <option value="4">4️⃣ Grupo 4 (G4 — C1 vs C2)</option>
             </select>
-            <select id="filterC3Mode" class="select" onchange="c3Page=1; renderDesempateC3()">
+            <select id="filterC3Mode" class="select" onchange="c3Page=1; renderConsolidadoTotalC3()">
               <option value="DIFF_ONLY" selected>🚨 Con Diferencia por Ubicación (Alm / Bod / Piso / Merma)</option>
               <option value="PENDING_C3">⏳ Pendientes sin Auditar en C3</option>
               <option value="DIFF_ALMACEN">🏭 Diferencia en Almacén (C1 ≠ C2)</option>
@@ -1435,7 +1438,7 @@
               <option value="DIFF_MERMA">🗑️ Diferencia en Merma (C1 ≠ C2)</option>
               <option value="ALL">Todos los SKUs del alcance</option>
             </select>
-            <input id="filterC3Search" class="input" type="text" placeholder="Buscar SKU para auditar..." oninput="c3Page=1; renderDesempateC3()" />
+            <input id="filterC3Search" class="input" type="text" placeholder="Buscar SKU para auditar..." oninput="c3Page=1; renderConsolidadoTotalC3()" />
           </div>
         </div>
 
@@ -1460,10 +1463,10 @@
                 <th style="text-align:right;">Total Def.</th>
               </tr>
             </thead>
-            <tbody id="tbody-desempate"></tbody>
+            <tbody id="tbody-consolidado-total"></tbody>
           </table>
         </div>
-        <div class="pagination" id="pag-desempate"></div>
+        <div class="pagination" id="pag-consolidado-total"></div>
       </div>
     </section>
 
@@ -1479,7 +1482,7 @@
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn" onclick="copyCargaTxt()">📋 Copiar TXT</button>
-            <button class="btn btn-success btn-lg" onclick="downloadCargaTxt()">⬇️ Descargar Archivo .TXT</button>
+            <button id="btnDownloadCargaTxt" class="btn btn-success btn-lg" onclick="downloadCargaTxt()">⬇️ Descargar Archivo .TXT</button>
           </div>
         </div>
 
@@ -1762,6 +1765,24 @@
           <button type="button" class="btn" onclick="closeModal('cloudConfigModal')">Cancelar</button>
           <button type="button" class="btn btn-primary" onclick="saveCloudConfig()">💾 Guardar y Conectar</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BLOQUEO DE DIFERENCIAS PENDIENTES POR REVISAR ANTES DEL .TXT STELLAR -->
+  <div class="modal-backdrop" id="diffWarningModal" onclick="if(event.target===this){ closeModal('diffWarningModal'); }">
+    <div class="modal" style="max-width:680px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title" style="color:var(--danger);">⛔ Descarga .TXT Bloqueada — Faltan SKUs por Revisar</div>
+          <div class="card-subtitle">Hay productos con diferencia entre <strong>Conteo 1</strong> y <strong>Conteo 2</strong> que aún no han sido revisados en <strong>Consolidado Total</strong>. No se permite descargar el archivo <code>.TXT</code> hasta resolverlos.</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="closeModal('diffWarningModal')">✖</button>
+      </div>
+      <div id="diffWarningBody" style="max-height:290px; overflow-y:auto; margin-bottom:12px;"></div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:12px;">
+        <button type="button" class="btn" onclick="closeModal('diffWarningModal')">Cerrar</button>
+        <button type="button" class="btn btn-danger" onclick="closeModal('diffWarningModal'); goReviewPendingDiffs();">⚖️ Ir a Consolidado Total para Revisar</button>
       </div>
     </div>
   </div>
@@ -2794,9 +2815,10 @@
       const tbody = document.getElementById('tbody-active-sheet');
       const pagBox = document.getElementById('pag-active-sheet');
       const selDept = document.getElementById('filterDeptActive');
+      const selGroup = document.getElementById('filterGroupActive');
       const q = (document.getElementById('filterTextActive')?.value || '').trim().toLowerCase();
 
-      // Actualizar filtro departamentos del grupo activo
+      // Actualizar filtro departamentos de la hoja activa
       if (selDept) {
         const prevD = selDept.value;
         const depts = Array.from(new Set(list.map(r => String(r.dept || '').trim()).filter(Boolean))).sort();
@@ -2806,9 +2828,22 @@
       }
 
       const fDept = selDept?.value || '';
-      const filtered = (fDept || q)
+
+      // Actualizar filtro grupos (filtrado por departamento si hay uno seleccionado)
+      if (selGroup) {
+        const prevG = selGroup.value;
+        const baseForGroups = fDept ? list.filter(r => String(r.dept || '').trim() === fDept) : list;
+        const groups = Array.from(new Set(baseForGroups.map(r => String(r.group || '').trim()).filter(Boolean))).sort();
+        selGroup.innerHTML = '<option value="">Todos los Grupos</option>' +
+          groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+        selGroup.value = groups.includes(prevG) ? prevG : '';
+      }
+
+      const fGroup = selGroup?.value || '';
+      const filtered = (fDept || fGroup || q)
         ? list.filter(r => {
             if (fDept && String(r.dept || '').trim() !== fDept) return false;
+            if (fGroup && String(r.group || '').trim() !== fGroup) return false;
             if (!q) return true;
             return String(r.stellar || '').toLowerCase().includes(q)
               || String(r.barcode || '').toLowerCase().includes(q)
@@ -3201,7 +3236,7 @@
     }
 
     /* =========================================================================
-       MODELO CONSOLIDADO DE LOS 4 GRUPOS + CONTEO 3 (DESEMPATE)
+       MODELO CONSOLIDADO DE LOS 4 GRUPOS + CONSOLIDADO TOTAL (CONTEO 3)
        ========================================================================= */
     function createEmptyGroupMatrixItem() {
       return {
@@ -3529,17 +3564,17 @@
       const sel = document.getElementById('filterC3Group');
       if (sel) sel.value = String(groupVal);
       c3Page = 1;
-      renderDesempateC3();
+      renderConsolidadoTotalC3();
     }
 
     function openAuditForSku(stellar, groupNum) {
-      switchTab('tab-desempate');
+      switchTab('tab-consolidado-total');
       const gSel = document.getElementById('filterC3Group');
       if (gSel) gSel.value = groupNum ? String(groupNum) : 'ALL';
       const sInp = document.getElementById('filterC3Search');
       if (sInp) sInp.value = stellar || '';
       c3Page = 1;
-      renderDesempateC3();
+      renderConsolidadoTotalC3();
     }
 
     function buildGroupOriginBadgesHtml(r, selectedGroup) {
@@ -3572,7 +3607,7 @@
       return `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">${badges.join('')}</div>`;
     }
 
-    function renderDesempateC3() {
+    function renderConsolidadoTotalC3() {
       const { rows, diffCount, groupDiffCounts } = build4GroupConsolidatedModel();
       const groupScope = document.getElementById('filterC3Group')?.value || 'ALL';
       const mode = document.getElementById('filterC3Mode')?.value || 'DIFF_ONLY';
@@ -3634,8 +3669,8 @@
         return true;
       });
 
-      const tbody = document.getElementById('tbody-desempate');
-      const pagBox = document.getElementById('pag-desempate');
+      const tbody = document.getElementById('tbody-consolidado-total');
+      const pagBox = document.getElementById('pag-consolidado-total');
 
       if (filtered.length === 0) {
         const emptyScopeMsg = isSingleGroup
@@ -3700,7 +3735,7 @@
               onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'merma', this.value)" /></td>
             <td class="num-right" style="white-space:nowrap;">
               ${totalDefHtml}
-              ${state.conteo3[r.stellar] ? `<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 5px; margin-left:3px;" onclick="clearConteo3Row('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}')" title="Limpiar desempate C3 de este SKU">🧹</button>` : ''}
+              ${state.conteo3[r.stellar] ? `<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 5px; margin-left:3px;" onclick="clearConteo3Row('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}')" title="Limpiar registro de Consolidado Total (C3) de este SKU">🧹</button>` : ''}
             </td>
           </tr>
         `;
@@ -3711,9 +3746,9 @@
         pagBox.innerHTML = `
           <div>Mostrando <strong>${start + 1}–${start + slice.length}</strong> de <strong>${filtered.length.toLocaleString('es-VE')}</strong> SKUs ${scopeLabel}</div>
           <div style="display:flex; gap:6px; align-items:center;">
-            <button class="btn btn-sm" ${c3Page <= 1 ? 'disabled' : ''} onclick="c3Page--; renderDesempateC3()">◀ Anterior</button>
+            <button class="btn btn-sm" ${c3Page <= 1 ? 'disabled' : ''} onclick="c3Page--; renderConsolidadoTotalC3()">◀ Anterior</button>
             <span>Página <strong>${c3Page}</strong> de <strong>${totalPages}</strong></span>
-            <button class="btn btn-sm" ${c3Page >= totalPages ? 'disabled' : ''} onclick="c3Page++; renderDesempateC3()">Siguiente ▶</button>
+            <button class="btn btn-sm" ${c3Page >= totalPages ? 'disabled' : ''} onclick="c3Page++; renderConsolidadoTotalC3()">Siguiente ▶</button>
           </div>
         `;
       }
@@ -3738,7 +3773,7 @@
 
       pendingConteo3Saves.set(st, Date.now());
       saveStateNow();
-      renderDesempateC3();
+      renderConsolidadoTotalC3();
 
       if (cloudEnabled && cloudUrl) {
         try {
@@ -3765,10 +3800,10 @@
               const ts = pendingConteo3Saves.get(st) || 0;
               if (Date.now() - ts >= 4000) pendingConteo3Saves.delete(st);
             }, 4500);
-            toast(allEmpty ? `Desempate C3 limpiado para Stellar ${st}.` : `Consolidado Total (C3) guardado para Stellar ${st}.`, 'success');
+            toast(allEmpty ? `Consolidado Total (C3) limpiado para Stellar ${st}.` : `Consolidado Total (C3) guardado para Stellar ${st}.`, 'success');
           }
         } catch (e) {
-          toast('Sin conexión: desempate C3 guardado localmente.', 'warn');
+          toast('Sin conexión: Consolidado Total (C3) guardado localmente.', 'warn');
         }
       }
     }
@@ -3779,7 +3814,7 @@
       delete state.conteo3[st];
       pendingConteo3Saves.set(st, Date.now());
       saveStateNow();
-      renderDesempateC3();
+      renderConsolidadoTotalC3();
 
       if (cloudEnabled && cloudUrl) {
         try {
@@ -3795,7 +3830,7 @@
             })
           });
           setTimeout(() => pendingConteo3Saves.delete(st), 4500);
-          toast(`Desempate C3 eliminado para Stellar ${st}.`, 'info');
+          toast(`Consolidado Total (C3) eliminado para Stellar ${st}.`, 'info');
         } catch (e) {}
       }
     }
@@ -3849,13 +3884,22 @@
       return provList;
     }
 
+    function getPendingDiffRowsForScope(rows, scope) {
+      if (scope === 'ALL') {
+        return rows.filter(r => r.hasAnyRevisar);
+      }
+      const gNum = Number(scope) || 1;
+      return rows.filter(r => r.gMatrix[gNum]?.hasAnyDiff && r.hasAnyRevisar);
+    }
+
     function getCargaStellarLines() {
       const { rows } = build4GroupConsolidatedModel();
       const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
       const filterZero = document.getElementById('txtFilterZero')?.value || 'ALL';
       const decFormat = document.getElementById('txtDecimalFormat')?.value || 'AUTO';
 
-      const faltaCount = rows.filter(r => r.hasAnyRevisar).length;
+      const pendingDiffRows = getPendingDiffRowsForScope(rows, scope);
+      const faltaCount = pendingDiffRows.length;
       const provisionalRows = getPendingProvisionalsForScope(scope);
       const validRows = [];
       const includedStellar = new Set();
@@ -3900,7 +3944,7 @@
         }
       }
 
-      return { validRows, faltaCount, provisionalRows };
+      return { validRows, faltaCount, pendingDiffRows, provisionalRows };
     }
 
     function renderCargaStellar() {
@@ -3914,8 +3958,33 @@
       const delim = rawDelim === '\\t' ? '\t' : rawDelim;
       const includeHeader = document.getElementById('txtIncludeHeader')?.value === 'YES';
 
+      const dlBtn = document.getElementById('btnDownloadCargaTxt');
+      if (dlBtn) {
+        if (faltaCount > 0) {
+          dlBtn.classList.remove('btn-success');
+          dlBtn.classList.add('btn-danger');
+          dlBtn.textContent = `🔒 Descargar .TXT (Falta Revisar ${faltaCount} Dif.)`;
+        } else {
+          dlBtn.classList.remove('btn-danger');
+          dlBtn.classList.add('btn-success');
+          dlBtn.textContent = '⬇️ Descargar Archivo .TXT';
+        }
+      }
+
       const alertBox = document.getElementById('carga-alert-area');
       const alertsHtml = [];
+
+      if (faltaCount > 0) {
+        alertsHtml.push(`
+          <div class="alert alert-danger">
+            <div>
+              <strong>⛔ Descarga Bloqueada: Hay ${faltaCount} SKU(s) con diferencia entre Conteo 1 y Conteo 2 que faltan por revisar en Consolidado Total.</strong>
+              No se permite descargar el archivo <code>.TXT</code> hasta que todos los SKUs con diferencia sean revisados en <strong>Consolidado Total</strong>.
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="goReviewPendingDiffs()">⚖️ Revisar en Consolidado Total</button>
+          </div>
+        `);
+      }
 
       if (provisionalRows.length > 0) {
         const totalProvUnits = round4(provisionalRows.reduce((s, p) => s + p.qty, 0));
@@ -3926,18 +3995,6 @@
               No se incluirán en el archivo <code>.TXT</code> hasta que sean homologados en Toma Física.
             </div>
             <button class="btn btn-warning btn-sm" onclick="goFixProvisionals()">🔍 Asignar Codigo_Stellar</button>
-          </div>
-        `);
-      }
-
-      if (faltaCount > 0) {
-        alertsHtml.push(`
-          <div class="alert alert-danger">
-            <div>
-              <strong>🚨 Atención: Hay ${faltaCount} SKU(s) con diferencia entre Conteo 1 y Conteo 2 sin desempate en Conteo 3.</strong>
-              Esos productos no se exportan hasta que se resuelvan en <strong>Consolidado Total</strong>.
-            </div>
-            <button class="btn btn-danger btn-sm" onclick="switchTab('tab-desempate')">Ir a Consolidado Total</button>
           </div>
         `);
       }
@@ -4031,8 +4088,68 @@
       toast(`Archivo ${fileName} descargado.`, 'success');
     }
 
+    function openDiffWarningModal(pendingDiffRows) {
+      const body = document.getElementById('diffWarningBody');
+      if (body) {
+        const slice = pendingDiffRows.slice(0, 120);
+        body.innerHTML = `
+          <div class="table-wrap" style="max-height:250px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Codigo_Stellar</th>
+                  <th>Producto</th>
+                  <th>Grupos Dif.</th>
+                  <th style="text-align:right;">Total C1</th>
+                  <th style="text-align:right;">Total C2</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${slice.map(r => `
+                  <tr class="row-diff">
+                    <td class="mono" style="font-weight:700;">${escapeHtml(r.stellar || 'PROVISIONAL')}</td>
+                    <td style="font-weight:600;">${escapeHtml(r.product)}</td>
+                    <td><span class="badge badge-danger">${r.diffGroups.length ? r.diffGroups.map(g => 'G' + g).join(', ') : 'Global'}</span></td>
+                    <td class="num-right mono">${fmtNum(r.totalC1)}</td>
+                    <td class="num-right mono">${fmtNum(r.totalC2)}</td>
+                    <td><span class="badge badge-danger">FALTA REVISAR</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${pendingDiffRows.length > slice.length ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">Mostrando ${slice.length} de ${pendingDiffRows.length} SKUs pendientes por revisar.</div>` : ''}
+        `;
+      }
+      document.getElementById('diffWarningModal')?.classList.add('open');
+    }
+
+    function goReviewPendingDiffs() {
+      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
+      switchTab('tab-consolidado-total');
+      const gSel = document.getElementById('filterC3Group');
+      if (gSel) gSel.value = scope;
+      const mSel = document.getElementById('filterC3Mode');
+      if (mSel) mSel.value = 'PENDING_C3';
+      const sInp = document.getElementById('filterC3Search');
+      if (sInp) sInp.value = '';
+      c3Page = 1;
+      renderConsolidadoTotalC3();
+      toast('Revisa y completa los SKUs con diferencia en Consolidado Total antes de descargar el .TXT.', 'warn');
+    }
+
     function downloadCargaTxt() {
       const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
+      const { rows } = build4GroupConsolidatedModel();
+      const pendingDiffRows = getPendingDiffRowsForScope(rows, scope);
+      if (pendingDiffRows.length > 0) {
+        playScanBeep('provisional');
+        toast(`⛔ Descarga bloqueada: falta revisar ${pendingDiffRows.length} SKU(s) con diferencia en Consolidado Total.`, 'error');
+        openDiffWarningModal(pendingDiffRows);
+        return;
+      }
+
       const provisionalRows = getPendingProvisionalsForScope(scope);
       if (provisionalRows.length > 0) {
         playScanBeep('provisional');
@@ -4043,9 +4160,18 @@
     }
 
     function copyCargaTxt() {
+      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
+      const { rows } = build4GroupConsolidatedModel();
+      const pendingDiffRows = getPendingDiffRowsForScope(rows, scope);
+      if (pendingDiffRows.length > 0) {
+        playScanBeep('provisional');
+        toast(`⛔ Copia bloqueada: falta revisar ${pendingDiffRows.length} SKU(s) con diferencia en Consolidado Total.`, 'error');
+        openDiffWarningModal(pendingDiffRows);
+        return;
+      }
+
       const area = document.getElementById('txtPreviewArea');
       if (!area.value.trim()) return;
-      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
       const provisionalRows = getPendingProvisionalsForScope(scope);
       if (provisionalRows.length > 0) {
         toast(`⚠️ Aviso: Hay ${provisionalRows.length} provisional(es) con cantidad > 0 excluidos del TXT.`, 'warn');
@@ -4385,7 +4511,7 @@
             if (c3Changed) {
               saveStateNow();
               const activePanel = document.querySelector('.tab-panel.active')?.id || '';
-              if (activePanel === 'tab-desempate') renderDesempateC3();
+              if (activePanel === 'tab-consolidado-total') renderConsolidadoTotalC3();
               else if (activePanel === 'tab-consolidado') renderConsolidado4Grupos();
               else if (activePanel === 'tab-carga') renderCargaStellar();
             }
@@ -4518,7 +4644,7 @@
         const activePanel = document.querySelector('.tab-panel.active')?.id || 'tab-toma';
         if (activePanel === 'tab-toma') renderActiveSheetTable();
         else if (activePanel === 'tab-consolidado') renderConsolidado4Grupos();
-        else if (activePanel === 'tab-desempate') renderDesempateC3();
+        else if (activePanel === 'tab-consolidado-total') renderConsolidadoTotalC3();
         else if (activePanel === 'tab-carga') renderCargaStellar();
       }
     }
@@ -4741,7 +4867,7 @@
       if (tabId === 'tab-data') renderDataTable();
       if (tabId === 'tab-toma') renderActiveSheetTable();
       if (tabId === 'tab-consolidado') renderConsolidado4Grupos();
-      if (tabId === 'tab-desempate') renderDesempateC3();
+      if (tabId === 'tab-consolidado-total') renderConsolidadoTotalC3();
       if (tabId === 'tab-carga') renderCargaStellar();
       if (tabId === 'tab-bitacora') renderBitacora();
     }
@@ -4752,7 +4878,7 @@
       if (activePanel === 'tab-data') renderDataTable();
       else if (activePanel === 'tab-toma') renderActiveSheetTable();
       else if (activePanel === 'tab-consolidado') renderConsolidado4Grupos();
-      else if (activePanel === 'tab-desempate') renderDesempateC3();
+      else if (activePanel === 'tab-consolidado-total') renderConsolidadoTotalC3();
       else if (activePanel === 'tab-carga') renderCargaStellar();
       else if (activePanel === 'tab-bitacora') renderBitacora();
     }
