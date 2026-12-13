@@ -1713,17 +1713,46 @@
     </div>
   </div>
 
-  <!-- MODAL ESCÁNER CON CÁMARA DE TELÉFONO -->
+  <!-- MODAL ESCÁNER CON CÁMARA DE TELÉFONO (CÓDIGO DE BARRAS + OCR NOMBRE FÍSICO) -->
   <div class="modal-backdrop" id="phoneCameraModal" onclick="if(event.target===this){ closePhoneCameraScanner(); }" onkeydown="if(event.key==='Escape'){ event.preventDefault(); closePhoneCameraScanner(); }">
-    <div class="modal" style="max-width:420px;">
+    <div class="modal" style="max-width:460px;">
       <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
-        <div class="card-title" id="phoneCameraTitle">📷 Escanear Código de Barras</div>
+        <div class="card-title" id="phoneCameraTitle">📷 Escáner Cámara</div>
         <button class="btn btn-ghost btn-sm" type="button" onclick="closePhoneCameraScanner()">✖</button>
       </div>
+
+      <!-- Selector Dual: Código de Barras (Auto) vs Leer Nombre Físico (OCR) -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+        <button type="button" id="camModeBarcodeBtn" class="btn btn-sm btn-primary" onclick="setPhoneCameraMode('barcode')">📊 Código de Barras</button>
+        <button type="button" id="camModeOcrBtn" class="btn btn-sm" onclick="setPhoneCameraMode('ocr')">🔤 Leer Nombre (OCR)</button>
+      </div>
+
       <div id="phoneCameraStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:8px; min-height:18px;"></div>
+
       <div style="position:relative; background:#000; border-radius:8px; overflow:hidden; aspect-ratio:4/3;">
         <video id="phoneCameraVideo" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+        <!-- Guía visual de encuadre para lectura de nombre/etiqueta en modo OCR -->
+        <div id="camOcrGuideOverlay" style="display:none; position:absolute; inset:0; pointer-events:none; align-items:center; justify-content:center;">
+          <div style="width:86%; height:44%; border:2px dashed #38bdf8; border-radius:8px; box-shadow:0 0 0 9999px rgba(0,0,0,0.38); display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px;">
+            <span style="background:rgba(15,23,42,0.82); color:#f8fafc; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px;">Encuadra el nombre del producto aquí</span>
+          </div>
+        </div>
       </div>
+
+      <!-- Controles y resultados para modo OCR -->
+      <div id="camOcrControlsBox" style="display:none; margin-top:8px;">
+        <button type="button" id="btnCaptureOcrName" class="btn btn-primary" style="width:100%; justify-content:center; font-weight:800;" onclick="captureAndReadProductNameOCR()">
+          📸 Capturar y Buscar Nombre
+        </button>
+        <div id="camOcrResultsPanel" style="display:none; margin-top:8px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:8px;">
+          <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+            <input id="camOcrDetectedInput" class="input" type="text" placeholder="Texto leído (puedes corregirlo)..." style="font-size:12px; padding:5px 8px;" oninput="refreshOcrMatchesFromInput()" />
+            <button type="button" class="btn btn-sm" onclick="sendOcrTextToMainSearch()" title="Pasar texto al buscador principal">🔎</button>
+          </div>
+          <div id="camOcrMatchesList" style="max-height:175px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;"></div>
+        </div>
+      </div>
+
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px;">
         <button class="btn btn-sm" type="button" onclick="switchPhoneCameraFacing()">🔄 Cambiar cámara</button>
         <button class="btn btn-sm" type="button" onclick="closePhoneCameraScanner()">Cerrar</button>
@@ -5326,6 +5355,9 @@
       let camZxingReader = null;
       let camDetecting = false;
       let camOpenSeq = 0;
+      let camMode = 'barcode'; // 'barcode' | 'ocr'
+      let ocrWorker = null;
+      let ocrBusy = false;
 
       function setCamStatus(msg, isErr) {
         const el = document.getElementById('phoneCameraStatus');
@@ -5334,8 +5366,7 @@
         el.textContent = msg || '';
       }
 
-      function stopCamera() {
-        camOpenSeq++;
+      function stopScanLoopOnly() {
         camDetecting = false;
         if (camRafId) {
           cancelAnimationFrame(camRafId);
@@ -5344,6 +5375,11 @@
         if (camZxingReader && typeof camZxingReader.reset === 'function') {
           try { camZxingReader.reset(); } catch (e) {}
         }
+      }
+
+      function stopCamera() {
+        camOpenSeq++;
+        stopScanLoopOnly();
         if (camStream) {
           try {
             camStream.getTracks().forEach(t => {
@@ -5400,7 +5436,257 @@
         });
       }
 
+      function loadTesseractLibrary() {
+        return new Promise((resolve) => {
+          if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') return resolve(true);
+          const existing = document.getElementById('tesseract-ocr-script');
+          if (existing) {
+            existing.addEventListener('load', () => resolve(Boolean(window.Tesseract)));
+            existing.addEventListener('error', () => resolve(false));
+            return;
+          }
+          const s = document.createElement('script');
+          s.id = 'tesseract-ocr-script';
+          s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          s.async = true;
+          s.onload = () => resolve(Boolean(window.Tesseract));
+          s.onerror = () => resolve(false);
+          document.head.appendChild(s);
+        });
+      }
+
+      function normalizeOcrText(raw) {
+        return String(raw || '')
+          .normalize('NFD')
+          .replace(/[̀-ͯ]/g, '')
+          .toUpperCase()
+          .replace(/[^A-Z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      const OCR_STOPWORDS = new Set([
+        'DE', 'LA', 'EL', 'LOS', 'LAS', 'UN', 'UNA', 'CON', 'SIN', 'POR', 'PARA',
+        'NETO', 'CONT', 'CONTENIDO', 'PESO', 'PRODUCTO', 'HECHO', 'VENEZUELA',
+        'INGREDIENTES', 'LOTE', 'VENCE', 'EXP', 'FAB', 'CPE', 'RIF', 'MARCA'
+      ]);
+
+      function findBestCatalogMatchesForText(rawText) {
+        const clean = normalizeOcrText(rawText);
+        if (!clean) return [];
+        const rawTokens = clean.split(' ').filter(t => t.length >= 2 && !OCR_STOPWORDS.has(t));
+        const tokens = rawTokens.length > 0 ? rawTokens : clean.split(' ').filter(t => t.length >= 2);
+        if (tokens.length === 0) return [];
+
+        const candidates = [];
+        const seen = new Set();
+
+        const evaluateItem = (item, inActive) => {
+          const st = normCode(item.stellar);
+          const bc = normCode(item.barcode) || '-';
+          const key = st || bc || item.product;
+          if (!key || seen.has(key)) return;
+          seen.add(key);
+
+          const prodNorm = normalizeOcrText(item.product);
+          if (!prodNorm) return;
+          const prodWords = prodNorm.split(' ');
+
+          let score = 0;
+          let matchedTokens = 0;
+
+          if (clean.length >= 4 && prodNorm.includes(clean)) {
+            score += 45;
+          }
+
+          for (const tok of tokens) {
+            if (prodWords.includes(tok)) {
+              score += 18 + Math.min(tok.length, 8);
+              matchedTokens++;
+            } else if (tok.length >= 3 && prodNorm.includes(tok)) {
+              score += 11 + Math.min(tok.length, 6);
+              matchedTokens++;
+            }
+          }
+
+          if (matchedTokens > 0) {
+            if (matchedTokens === tokens.length && tokens.length >= 2) score += 15;
+            if (inActive) score += 4;
+            candidates.push({
+              stellar: st,
+              barcode: bc,
+              product: item.product || '',
+              dept: item.dept || '',
+              score
+            });
+          }
+        };
+
+        const activeList = getActiveSheetList();
+        for (let i = 0; i < activeList.length; i++) evaluateItem(activeList[i], true);
+        for (let i = 0; i < state.data.length; i++) evaluateItem(state.data[i], false);
+
+        candidates.sort((a, b) => b.score - a.score);
+        return candidates.slice(0, 6);
+      }
+
+      function renderOcrCandidateMatches(queryText) {
+        const panel = document.getElementById('camOcrResultsPanel');
+        const listEl = document.getElementById('camOcrMatchesList');
+        if (!panel || !listEl) return;
+
+        panel.style.display = 'block';
+        const matches = findBestCatalogMatchesForText(queryText);
+
+        if (matches.length === 0) {
+          listEl.innerHTML = `<div style="font-size:11.5px; color:var(--warning); padding:6px;">
+            Sin coincidencia exacta en DATA_MAESTRO. Edita el texto arriba o pulsa 🔎 para buscarlo manualmente.
+          </div>`;
+          return;
+        }
+
+        listEl.innerHTML = matches.map(m => `
+          <button type="button" class="btn btn-sm"
+            style="width:100%; justify-content:space-between; text-align:left; padding:7px 9px; background:var(--surface); border:1px solid var(--border);"
+            onclick="selectOcrCatalogCandidate('${escapeJsAttr(m.stellar)}', '${escapeJsAttr(m.barcode)}')">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:72%; font-weight:700;">
+              ${escapeHtml(m.product)}
+            </span>
+            <span class="badge badge-info" style="flex-shrink:0;">
+              ${escapeHtml(m.stellar || m.barcode)}
+            </span>
+          </button>
+        `).join('');
+      }
+
+      window.refreshOcrMatchesFromInput = function() {
+        const val = document.getElementById('camOcrDetectedInput')?.value || '';
+        renderOcrCandidateMatches(val);
+      };
+
+      window.selectOcrCatalogCandidate = function(stellar, barcode) {
+        const code = normCode(stellar) || normCode(barcode);
+        if (!code) return;
+        stopCamera();
+        document.getElementById('phoneCameraModal')?.classList.remove('open');
+        processScannerSubmit(code);
+      };
+
+      window.sendOcrTextToMainSearch = function() {
+        const val = (document.getElementById('camOcrDetectedInput')?.value || '').trim();
+        stopCamera();
+        document.getElementById('phoneCameraModal')?.classList.remove('open');
+        const mainInp = document.getElementById('scannerInputMain');
+        if (mainInp) {
+          mainInp.value = val;
+          mainInp.focus();
+          onScannerLiveInput();
+        }
+      };
+
+      window.captureAndReadProductNameOCR = async function() {
+        if (ocrBusy) return;
+        const videoEl = document.getElementById('phoneCameraVideo');
+        const btn = document.getElementById('btnCaptureOcrName');
+        if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) {
+          setCamStatus('Espera a que la cámara enfoque antes de capturar.', true);
+          return;
+        }
+
+        ocrBusy = true;
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Leyendo texto del producto...';
+        }
+        setCamStatus('Analizando letras de la imagen (OCR)...');
+
+        try {
+          const libOk = await loadTesseractLibrary();
+          if (!libOk || !window.Tesseract) {
+            setCamStatus('No se pudo cargar el motor OCR. Verifica tu conexión a internet.', true);
+            return;
+          }
+
+          if (!ocrWorker) {
+            setCamStatus('Cargando diccionario español (solo la primera vez)...');
+            ocrWorker = await window.Tesseract.createWorker('spa');
+          }
+
+          // Recortar zona central del encuadre (86% ancho x 46% alto) y mejorar contraste
+          const vw = videoEl.videoWidth;
+          const vh = videoEl.videoHeight;
+          const cropW = Math.max(120, Math.floor(vw * 0.86));
+          const cropH = Math.max(80, Math.floor(vh * 0.46));
+          const cropX = Math.floor((vw - cropW) / 2);
+          const cropY = Math.floor((vh - cropH) / 2);
+
+          const canvas = document.createElement('canvas');
+          const scale = cropW < 720 ? 1.5 : 1;
+          canvas.width = Math.floor(cropW * scale);
+          canvas.height = Math.floor(cropH * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.filter = 'grayscale(100%) contrast(145%)';
+          ctx.drawImage(videoEl, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+
+          setCamStatus('Reconociendo nombre del producto...');
+          const result = await ocrWorker.recognize(canvas);
+          const rawText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+          const cleanedDisplay = normalizeOcrText(rawText);
+
+          const detectedInp = document.getElementById('camOcrDetectedInput');
+          if (detectedInp) detectedInp.value = cleanedDisplay || rawText;
+
+          if (!cleanedDisplay) {
+            setCamStatus('No se detectó texto claro. Acerca más la etiqueta o mejora la luz.', true);
+            renderOcrCandidateMatches('');
+          } else {
+            setCamStatus(`Texto detectado: "${cleanedDisplay}" — Selecciona el producto abajo:`);
+            renderOcrCandidateMatches(cleanedDisplay);
+          }
+        } catch (err) {
+          setCamStatus('Error al leer texto con OCR. Intenta nuevamente.', true);
+        } finally {
+          ocrBusy = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '📸 Capturar y Buscar Nombre';
+          }
+        }
+      };
+
+      function updateCameraModeUI() {
+        const bBar = document.getElementById('camModeBarcodeBtn');
+        const bOcr = document.getElementById('camModeOcrBtn');
+        const guide = document.getElementById('camOcrGuideOverlay');
+        const ocrBox = document.getElementById('camOcrControlsBox');
+        const titleEl = document.getElementById('phoneCameraTitle');
+
+        if (bBar) bBar.classList.toggle('btn-primary', camMode === 'barcode');
+        if (bOcr) bOcr.classList.toggle('btn-primary', camMode === 'ocr');
+        if (guide) guide.style.display = camMode === 'ocr' ? 'flex' : 'none';
+        if (ocrBox) ocrBox.style.display = camMode === 'ocr' ? 'block' : 'none';
+        if (titleEl) {
+          titleEl.textContent = camMode === 'ocr'
+            ? `🔤 Leer Nombre (OCR) — ${getActiveSheetName()}`
+            : `📷 Código de Barras — ${getActiveSheetName()}`;
+        }
+      }
+
+      window.setPhoneCameraMode = function(mode) {
+        camMode = mode === 'ocr' ? 'ocr' : 'barcode';
+        updateCameraModeUI();
+        const videoEl = document.getElementById('phoneCameraVideo');
+        if (camMode === 'barcode') {
+          setCamStatus(`Escaneando código de barras para ${getActiveSheetName()}...`);
+          if (videoEl && camStream) startScanLoop(videoEl);
+        } else {
+          stopScanLoopOnly();
+          setCamStatus('Apunta al nombre del producto y pulsa "Capturar y Buscar Nombre".');
+        }
+      };
+
       async function startScanLoop(videoEl) {
+        if (camMode !== 'barcode') return;
         camDetecting = true;
         if ('BarcodeDetector' in window) {
           try {
@@ -5408,7 +5694,7 @@
               formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'codabar', 'itf', 'qr_code', 'data_matrix']
             });
             const step = async () => {
-              if (!camDetecting) return;
+              if (!camDetecting || camMode !== 'barcode') return;
               if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
                 try {
                   const res = await detector.detect(videoEl);
@@ -5426,11 +5712,11 @@
         }
 
         const ok = await loadZxingFallback();
-        if (ok && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        if (ok && window.ZXing && window.ZXing.BrowserMultiFormatReader && camMode === 'barcode') {
           try {
             if (!camZxingReader) camZxingReader = new window.ZXing.BrowserMultiFormatReader();
             await camZxingReader.decodeFromVideoElementContinuously(videoEl, (result) => {
-              if (!camDetecting) return;
+              if (!camDetecting || camMode !== 'barcode') return;
               if (result && result.getText()) handleScannedCameraBarcode(result.getText());
             });
             return;
@@ -5463,8 +5749,12 @@
             videoEl.srcObject = camStream;
             await videoEl.play().catch(() => {});
           }
-          setCamStatus(`Escaneando para ${getActiveSheetName()}...`);
-          startScanLoop(videoEl);
+          if (camMode === 'barcode') {
+            setCamStatus(`Escaneando código de barras para ${getActiveSheetName()}...`);
+            startScanLoop(videoEl);
+          } else {
+            setCamStatus('Apunta al nombre del producto y pulsa "Capturar y Buscar Nombre".');
+          }
         } catch (err) {
           setCamStatus('No se pudo abrir la cámara. Verifica permisos en el navegador.', true);
         }
@@ -5484,8 +5774,10 @@
 
       window.togglePhoneCameraScanner = function() {
         getAudioContext(); // Desbloquea audio en móviles con gesto del usuario
-        const t = document.getElementById('phoneCameraTitle');
-        if (t) t.textContent = `📷 Escáner Cámara — ${getActiveSheetName()}`;
+        camMode = 'barcode';
+        const ocrPanel = document.getElementById('camOcrResultsPanel');
+        if (ocrPanel) ocrPanel.style.display = 'none';
+        updateCameraModeUI();
         document.getElementById('phoneCameraModal')?.classList.add('open');
         startCamera();
       };
