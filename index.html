@@ -1946,6 +1946,15 @@
         .replace(/"/g, '&quot;');
     }
 
+    function escapeJsAttr(str) {
+      return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
     function getDefaultTxtFilename() {
       const now = new Date();
       const dd = String(now.getDate()).padStart(2, '0');
@@ -2401,7 +2410,7 @@
             data-id="${escapeHtml(it.id || '')}"
             data-stellar="${escapeHtml(it.stellar || '')}"
             data-barcode="${escapeHtml(it.barcode || '')}"
-            onmousedown="selectDropdownItem('${m.source}', '${escapeHtml(it.id || '')}', '${escapeHtml(it.stellar || '')}', '${escapeHtml(it.barcode || '')}')">
+            onmousedown="selectDropdownItem('${m.source}', '${escapeJsAttr(it.id || '')}', '${escapeJsAttr(it.stellar || '')}', '${escapeJsAttr(it.barcode || '')}')">
             <div class="ls-item-main">
               <div class="ls-item-title">${escapeHtml(it.product || '(Sin nombre)')}</div>
               <div class="ls-item-meta">Stellar: <strong>${escapeHtml(it.stellar)}</strong> | Barra: ${escapeHtml(it.barcode || '-')} | Dep.: ${escapeHtml(it.dept || '-')}</div>
@@ -3370,7 +3379,7 @@
         };
 
         const actionBtn = (r.hasAnyDiff || r.diffGroups.length > 0) && r.stellar
-          ? ` <button class="btn btn-sm" style="padding:2px 6px; font-size:10.5px; margin-left:4px;" onclick="openAuditForSku('${escapeHtml(r.stellar)}', ${r.diffGroups[0] || 0})" title="Ver origen y auditar en Consolidado Total">⚖️</button>`
+          ? ` <button class="btn btn-sm" style="padding:2px 6px; font-size:10.5px; margin-left:4px;" onclick="openAuditForSku('${escapeJsAttr(r.stellar)}', ${r.diffGroups[0] || 0})" title="Ver origen y auditar en Consolidado Total">⚖️</button>`
           : '';
 
         return `
@@ -3569,17 +3578,20 @@
             </td>
             <td class="num-right mono">${cellPair('almacen')}</td>
             <td><input class="cell-input cell-num" style="${inputStyle('almacen')}" type="number" step="any" value="${c3.almacen ?? ''}" placeholder="—"
-              onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'almacen', this.value)" /></td>
+              onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'almacen', this.value)" /></td>
             <td class="num-right mono">${cellPair('bodega')}</td>
             <td><input class="cell-input cell-num" style="${inputStyle('bodega')}" type="number" step="any" value="${c3.bodega ?? ''}" placeholder="—"
-              onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'bodega', this.value)" /></td>
+              onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'bodega', this.value)" /></td>
             <td class="num-right mono">${cellPair('piso')}</td>
             <td><input class="cell-input cell-num" style="${inputStyle('piso')}" type="number" step="any" value="${c3.piso ?? ''}" placeholder="—"
-              onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'piso', this.value)" /></td>
+              onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'piso', this.value)" /></td>
             <td class="num-right mono">${cellPair('merma')}</td>
             <td><input class="cell-input cell-num" style="${inputStyle('merma')}" type="number" step="any" value="${c3.merma ?? ''}" placeholder="—"
-              onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'merma', this.value)" /></td>
-            <td class="num-right">${totalDefHtml}</td>
+              onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'merma', this.value)" /></td>
+            <td class="num-right" style="white-space:nowrap;">
+              ${totalDefHtml}
+              ${state.conteo3[r.stellar] ? `<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 5px; margin-left:3px;" onclick="clearConteo3Row('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}')" title="Limpiar desempate C3 de este SKU">🧹</button>` : ''}
+            </td>
           </tr>
         `;
       }).join('');
@@ -3597,6 +3609,8 @@
       }
     }
 
+    const pendingConteo3Saves = new Map();
+
     async function saveConteo3Field(stellar, barcode, product, locKey, rawVal) {
       const st = normCode(stellar);
       if (!st) return;
@@ -3606,6 +3620,54 @@
       const trimmed = String(rawVal).trim();
       state.conteo3[st][locKey] = trimmed === '' ? null : numVal(trimmed);
 
+      const c3Obj = state.conteo3[st];
+      const allEmpty = c3Obj.almacen === null && c3Obj.bodega === null && c3Obj.piso === null && c3Obj.merma === null;
+      if (allEmpty) {
+        delete state.conteo3[st];
+      }
+
+      pendingConteo3Saves.set(st, Date.now());
+      saveStateNow();
+      renderDesempateC3();
+
+      if (cloudEnabled && cloudUrl) {
+        try {
+          const resp = await fetch(cloudUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'save_conteo3',
+              id_evento: generateUniqueEventId(),
+              codigo_stellar: st,
+              codigo_barra: barcode || '-',
+              producto: product || '',
+              almacen: allEmpty ? null : c3Obj.almacen,
+              bodega: allEmpty ? null : c3Obj.bodega,
+              piso_venta: allEmpty ? null : c3Obj.piso,
+              merma: allEmpty ? null : c3Obj.merma,
+              delete: allEmpty,
+              equipo: `${deviceTag} (${state.userName})`
+            })
+          });
+          const res = await resp.json();
+          if (res && res.ok) {
+            setTimeout(() => {
+              const ts = pendingConteo3Saves.get(st) || 0;
+              if (Date.now() - ts >= 4000) pendingConteo3Saves.delete(st);
+            }, 4500);
+            toast(allEmpty ? `Desempate C3 limpiado para Stellar ${st}.` : `Consolidado Total (C3) guardado para Stellar ${st}.`, 'success');
+          }
+        } catch (e) {
+          toast('Sin conexión: desempate C3 guardado localmente.', 'warn');
+        }
+      }
+    }
+
+    async function clearConteo3Row(stellar, barcode, product) {
+      const st = normCode(stellar);
+      if (!st) return;
+      delete state.conteo3[st];
+      pendingConteo3Saves.set(st, Date.now());
       saveStateNow();
       renderDesempateC3();
 
@@ -3615,19 +3677,15 @@
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
-              action: 'save_conteo3',
-              id_evento: generateUniqueEventId(),
+              action: 'delete_conteo3',
               codigo_stellar: st,
               codigo_barra: barcode || '-',
               producto: product || '',
-              almacen: state.conteo3[st].almacen,
-              bodega: state.conteo3[st].bodega,
-              piso_venta: state.conteo3[st].piso,
-              merma: state.conteo3[st].merma,
               equipo: `${deviceTag} (${state.userName})`
             })
           });
-          toast(`Consolidado Total (C3) guardado para Stellar ${st}.`, 'success');
+          setTimeout(() => pendingConteo3Saves.delete(st), 4500);
+          toast(`Desempate C3 eliminado para Stellar ${st}.`, 'info');
         } catch (e) {}
       }
     }
@@ -4161,19 +4219,65 @@
             applyGlobalPhaseToLocation(data.fase_activa, false);
           }
 
+          if (Array.isArray(data.deleted_items)) {
+            for (const del of data.deleted_items) {
+              const delSheet = normCode(del.hoja_conteo);
+              const delSt = normCode(del.codigo_stellar);
+              const delBc = normCloudBarcode(del.codigo_barra);
+              const delTs = Number(del.eliminado_en) || Date.now();
+              if (!delSheet) continue;
+              if (delSheet === 'ALL_SHEETS') {
+                for (const sName of ALL_GROUP_SHEETS) registerLocalTombstone(sName, 'ALL', '', delTs);
+              } else {
+                registerLocalTombstone(delSheet, delSt, delBc, delTs);
+              }
+            }
+          }
+
           if (Array.isArray(data.items) && !isCloudPushing) {
             mergeRemoteItemsIntoAllGroups(data.items);
           }
 
           if (Array.isArray(data.conteo3_items)) {
+            const nowMs = Date.now();
+            const remoteC3Keys = new Set();
+            let c3Changed = false;
+
             for (const c3 of data.conteo3_items) {
-              if (!c3.codigo_stellar) continue;
-              state.conteo3[c3.codigo_stellar] = {
-                almacen: c3.almacen,
-                bodega: c3.bodega,
-                piso: c3.piso_venta,
-                merma: c3.merma
-              };
+              const st = normCode(c3.codigo_stellar);
+              if (!st) continue;
+              remoteC3Keys.add(st);
+              const lockTs = pendingConteo3Saves.get(st) || 0;
+              if (lockTs && (nowMs - lockTs) < 10000) continue;
+
+              const prev = state.conteo3[st];
+              if (!prev || prev.almacen !== c3.almacen || prev.bodega !== c3.bodega || prev.piso !== c3.piso_venta || prev.merma !== c3.merma) {
+                state.conteo3[st] = {
+                  almacen: c3.almacen,
+                  bodega: c3.bodega,
+                  piso: c3.piso_venta,
+                  merma: c3.merma
+                };
+                c3Changed = true;
+              }
+            }
+
+            for (const localSt of Object.keys(state.conteo3)) {
+              if (!remoteC3Keys.has(localSt)) {
+                const lockTs = pendingConteo3Saves.get(localSt) || 0;
+                if (!lockTs || (nowMs - lockTs) >= 10000) {
+                  delete state.conteo3[localSt];
+                  c3Changed = true;
+                }
+              }
+            }
+
+            if (c3Changed) {
+              saveStateNow();
+              const activePanel = document.querySelector('.tab-panel.active')?.id || '';
+              if (activePanel === 'tab-desempate') renderDesempateC3();
+              else if (activePanel === 'tab-consolidado') renderConsolidado4Grupos();
+              else if (activePanel === 'tab-carga') renderCargaStellar();
             }
           }
 
@@ -4181,6 +4285,9 @@
           const remoteDataSig = String(data.data_sig || '');
           if (remoteDataCount > 0 && !isSyncingDataCloud && (remoteDataSig !== localDataSig || state.data.length === 0)) {
             pullDataMaestroFromCloud(state.data.length === 0);
+          } else if (remoteDataCount === 0 && localDataSig && remoteDataSig !== localDataSig) {
+            localDataSig = remoteDataSig;
+            localStorage.setItem('stellar_data_sig', localDataSig);
           }
 
           if (!isCloudPushing && persistentEventQueue.length === 0) {
@@ -4598,7 +4705,7 @@
             <td><span class="badge badge-info">${escapeHtml(d.group || '-')}</span></td>
             <td>${escapeHtml(d.subgroup || '-')}</td>
             <td>
-              <button class="btn btn-ghost btn-sm" onclick="deleteDataItem('${escapeHtml(d.stellar)}')" title="Eliminar">🗑️</button>
+              <button class="btn btn-ghost btn-sm" onclick="deleteDataItem('${escapeJsAttr(d.stellar)}')" title="Eliminar">🗑️</button>
             </td>
           </tr>
         `).join('');
