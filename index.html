@@ -1064,7 +1064,7 @@
       📊 Consolidado 4 Grupos <span class="tab-count" id="cnt-total">0</span>
     </button>
     <button class="tab-btn" id="tabBtn-desempate" data-tab="tab-desempate" onclick="switchTab('tab-desempate')">
-      ⚖️ Desempate (Conteo 3) <span class="tab-count" id="cnt-diff">0 dif</span>
+      ⚖️ Consolidado Total <span class="tab-count" id="cnt-diff">0 dif</span>
     </button>
     <button class="tab-btn stellar-tab" id="tabBtn-carga" data-tab="tab-carga" onclick="switchTab('tab-carga')">
       ⚡ Carga Stellar (.TXT) <span class="tab-count" id="cnt-carga">0</span>
@@ -1336,15 +1336,22 @@
       </div>
     </section>
 
-    <!-- ==================== PESTAÑA 3: DESEMPATE (CONTEO 3 AUDITORÍA) ==================== -->
+    <!-- ==================== PESTAÑA 3: CONSOLIDADO TOTAL (AUDITORÍA POR GRUPO Y CONTEO 3) ==================== -->
     <section id="tab-desempate" class="tab-panel">
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">⚖️ Desempate de Auditoría (Conteo 3 — Conteo_3_Auditoria)</div>
-            <div class="card-subtitle">Cuando <code>Total Conteo 1 ≠ Total Conteo 2</code> en alguna ubicación, ingresa aquí la cantidad definitiva verificada por el auditor.</div>
+            <div class="card-title">⚖️ Consolidado Total — Auditoría y Origen de Diferencias (G1–G4)</div>
+            <div class="card-subtitle">Selecciona el grupo en la lista desplegable para ver exactamente de qué grupo sale cada diferencia (<code>C1 ≠ C2</code>) e ingresa la cantidad definitiva para cerrar el consolidado total.</div>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="filterC3Group" class="select" style="font-weight:700; border-color:var(--primary);" onchange="c3Page=1; renderDesempateC3()" title="Filtrar diferencias por Grupo de trabajo">
+              <option value="ALL" selected>🌐 Todos los Grupos (G1 + G2 + G3 + G4)</option>
+              <option value="1">1️⃣ Grupo 1 (G1 — C1 vs C2)</option>
+              <option value="2">2️⃣ Grupo 2 (G2 — C1 vs C2)</option>
+              <option value="3">3️⃣ Grupo 3 (G3 — C1 vs C2)</option>
+              <option value="4">4️⃣ Grupo 4 (G4 — C1 vs C2)</option>
+            </select>
             <select id="filterC3Mode" class="select" onchange="c3Page=1; renderDesempateC3()">
               <option value="DIFF_ONLY" selected>🚨 Con Diferencia por Ubicación (Alm / Bod / Piso / Merma)</option>
               <option value="PENDING_C3">⏳ Pendientes sin Auditar en C3</option>
@@ -1352,11 +1359,14 @@
               <option value="DIFF_BODEGA">📦 Diferencia en Bodega (C1 ≠ C2)</option>
               <option value="DIFF_PISO">🛒 Diferencia en Piso de Vta. (C1 ≠ C2)</option>
               <option value="DIFF_MERMA">🗑️ Diferencia en Merma (C1 ≠ C2)</option>
-              <option value="ALL">Todos los SKUs consolidados</option>
+              <option value="ALL">Todos los SKUs del alcance</option>
             </select>
-            <input id="filterC3Search" class="input" type="text" placeholder="Buscar SKU para desempatar..." oninput="c3Page=1; renderDesempateC3()" />
+            <input id="filterC3Search" class="input" type="text" placeholder="Buscar SKU para auditar..." oninput="c3Page=1; renderDesempateC3()" />
           </div>
         </div>
+
+        <!-- RESUMEN RÁPIDO DE DIFERENCIAS POR GRUPO (CLICABLE) -->
+        <div id="c3GroupDiffSummaryBar" style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:11px; align-items:center;"></div>
 
         <div class="table-wrap">
           <table>
@@ -1364,14 +1374,14 @@
               <tr>
                 <th>Codigo_Stellar</th>
                 <th>Cód. Barra</th>
-                <th>Producto</th>
-                <th style="text-align:right;">Almacén (C1 / C2)</th>
+                <th>Producto &amp; Origen de Diferencia</th>
+                <th id="thC3Alm" style="text-align:right;">Almacén (C1 / C2)</th>
                 <th style="width:82px;">Alm. C3 ✏️</th>
-                <th style="text-align:right;">Bodega (C1 / C2)</th>
+                <th id="thC3Bod" style="text-align:right;">Bodega (C1 / C2)</th>
                 <th style="width:82px;">Bod. C3 ✏️</th>
-                <th style="text-align:right;">Piso Vta (C1 / C2)</th>
+                <th id="thC3Piso" style="text-align:right;">Piso Vta (C1 / C2)</th>
                 <th style="width:82px;">Piso C3 ✏️</th>
-                <th style="text-align:right;">Merma (C1 / C2)</th>
+                <th id="thC3Merma" style="text-align:right;">Merma (C1 / C2)</th>
                 <th style="width:82px;">Merma C3 ✏️</th>
                 <th style="text-align:right;">Total Def.</th>
               </tr>
@@ -3074,6 +3084,18 @@
     /* =========================================================================
        MODELO CONSOLIDADO DE LOS 4 GRUPOS + CONTEO 3 (DESEMPATE)
        ========================================================================= */
+    function createEmptyGroupMatrixItem() {
+      return {
+        c1: 0,
+        c2: 0,
+        c1Locs: { almacen: 0, bodega: 0, piso: 0, merma: 0 },
+        c2Locs: { almacen: 0, bodega: 0, piso: 0, merma: 0 },
+        diffLocs: { almacen: false, bodega: false, piso: false, merma: false },
+        hasAnyDiff: false,
+        hasActivity: false
+      };
+    }
+
     function build4GroupConsolidatedModel() {
       const map = new Map();
 
@@ -3100,10 +3122,10 @@
                 group: r.group || master?.group || '',
                 subgroup: r.subgroup || master?.subgroup || '',
                 gMatrix: {
-                  1: { c1: 0, c2: 0 },
-                  2: { c1: 0, c2: 0 },
-                  3: { c1: 0, c2: 0 },
-                  4: { c1: 0, c2: 0 }
+                  1: createEmptyGroupMatrixItem(),
+                  2: createEmptyGroupMatrixItem(),
+                  3: createEmptyGroupMatrixItem(),
+                  4: createEmptyGroupMatrixItem()
                 },
                 c1Locs: { almacen: 0, bodega: 0, piso: 0, merma: 0 },
                 c2Locs: { almacen: 0, bodega: 0, piso: 0, merma: 0 },
@@ -3128,14 +3150,26 @@
             const merma = numVal(r.merma);
             const rowTot = +(alm + bod + piso + merma).toFixed(4);
 
+            entry.gMatrix[g].hasActivity = true;
+
             if (c === 1) {
               entry.gMatrix[g].c1 = +(entry.gMatrix[g].c1 + rowTot).toFixed(4);
+              entry.gMatrix[g].c1Locs.almacen = +(entry.gMatrix[g].c1Locs.almacen + alm).toFixed(4);
+              entry.gMatrix[g].c1Locs.bodega = +(entry.gMatrix[g].c1Locs.bodega + bod).toFixed(4);
+              entry.gMatrix[g].c1Locs.piso = +(entry.gMatrix[g].c1Locs.piso + piso).toFixed(4);
+              entry.gMatrix[g].c1Locs.merma = +(entry.gMatrix[g].c1Locs.merma + merma).toFixed(4);
+
               entry.c1Locs.almacen = +(entry.c1Locs.almacen + alm).toFixed(4);
               entry.c1Locs.bodega = +(entry.c1Locs.bodega + bod).toFixed(4);
               entry.c1Locs.piso = +(entry.c1Locs.piso + piso).toFixed(4);
               entry.c1Locs.merma = +(entry.c1Locs.merma + merma).toFixed(4);
             } else {
               entry.gMatrix[g].c2 = +(entry.gMatrix[g].c2 + rowTot).toFixed(4);
+              entry.gMatrix[g].c2Locs.almacen = +(entry.gMatrix[g].c2Locs.almacen + alm).toFixed(4);
+              entry.gMatrix[g].c2Locs.bodega = +(entry.gMatrix[g].c2Locs.bodega + bod).toFixed(4);
+              entry.gMatrix[g].c2Locs.piso = +(entry.gMatrix[g].c2Locs.piso + piso).toFixed(4);
+              entry.gMatrix[g].c2Locs.merma = +(entry.gMatrix[g].c2Locs.merma + merma).toFixed(4);
+
               entry.c2Locs.almacen = +(entry.c2Locs.almacen + alm).toFixed(4);
               entry.c2Locs.bodega = +(entry.c2Locs.bodega + bod).toFixed(4);
               entry.c2Locs.piso = +(entry.c2Locs.piso + piso).toFixed(4);
@@ -3148,12 +3182,29 @@
       const rows = [];
       let diffCount = 0;
       let provCount = 0;
+      const groupDiffCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
 
       for (const entry of map.values()) {
         const c3Obj = entry.stellar ? (state.conteo3[entry.stellar] || {}) : {};
         const totalC1 = +(entry.c1Locs.almacen + entry.c1Locs.bodega + entry.c1Locs.piso + entry.c1Locs.merma).toFixed(4);
         const totalC2 = +(entry.c2Locs.almacen + entry.c2Locs.bodega + entry.c2Locs.piso + entry.c2Locs.merma).toFixed(4);
         const diff = +(totalC2 - totalC1).toFixed(4);
+
+        const diffGroups = [];
+        for (let g = 1; g <= 4; g++) {
+          const gm = entry.gMatrix[g];
+          let gDiff = false;
+          for (const loc of ['almacen', 'bodega', 'piso', 'merma']) {
+            const dLoc = Math.abs(round4(gm.c1Locs[loc]) - round4(gm.c2Locs[loc])) > 0.0001;
+            gm.diffLocs[loc] = dLoc;
+            if (dLoc) gDiff = true;
+          }
+          gm.hasAnyDiff = gDiff;
+          if (gDiff) {
+            diffGroups.push(g);
+            groupDiffCounts[g]++;
+          }
+        }
 
         const defLocs = {};
         const diffLocs = { almacen: false, bodega: false, piso: false, merma: false };
@@ -3178,7 +3229,7 @@
           }
         }
 
-        if (hasAnyDiff) diffCount++;
+        if (hasAnyDiff || diffGroups.length > 0) diffCount++;
         if (entry.isProvisional) provCount++;
 
         const totalDef = hasAnyRevisar
@@ -3192,13 +3243,14 @@
           diff,
           defLocs,
           diffLocs,
+          diffGroups,
           hasAnyDiff,
           hasAnyRevisar,
           totalDef
         });
       }
 
-      return { rows, diffCount, provCount };
+      return { rows, diffCount, provCount, groupDiffCounts };
     }
 
     function updateAllCounters() {
@@ -3308,20 +3360,33 @@
           ? `<span class="badge badge-danger">REVISAR C3</span>`
           : `<strong style="color:var(--success);">${fmtNum(r.totalDef)}</strong>`;
 
+        const fmtGroupCell = (gNum) => {
+          const gm = r.gMatrix[gNum];
+          const txt = `${fmtNum(gm.c1)} / ${fmtNum(gm.c2)}`;
+          if (gm.hasAnyDiff) {
+            return `<td class="num-right mono" style="color:var(--danger); font-weight:800; background:rgba(239,68,68,0.08);" title="Diferencia en Grupo ${gNum}: C1=${fmtNum(gm.c1)} vs C2=${fmtNum(gm.c2)}">${txt} ⚠️</td>`;
+          }
+          return `<td class="num-right mono">${txt}</td>`;
+        };
+
+        const actionBtn = (r.hasAnyDiff || r.diffGroups.length > 0) && r.stellar
+          ? ` <button class="btn btn-sm" style="padding:2px 6px; font-size:10.5px; margin-left:4px;" onclick="openAuditForSku('${escapeHtml(r.stellar)}', ${r.diffGroups[0] || 0})" title="Ver origen y auditar en Consolidado Total">⚖️</button>`
+          : '';
+
         return `
           <tr class="${r.isProvisional ? 'row-provisional' : (r.hasAnyRevisar ? 'row-diff' : '')}">
             <td class="mono">${escapeHtml(r.barcode)}</td>
             <td style="font-weight:600;">${escapeHtml(r.product)}</td>
             <td class="mono" style="font-weight:700;">${escapeHtml(r.stellar || 'PROVISIONAL')}</td>
-            <td class="num-right mono">${fmtNum(r.gMatrix[1].c1)} / ${fmtNum(r.gMatrix[1].c2)}</td>
-            <td class="num-right mono">${fmtNum(r.gMatrix[2].c1)} / ${fmtNum(r.gMatrix[2].c2)}</td>
-            <td class="num-right mono">${fmtNum(r.gMatrix[3].c1)} / ${fmtNum(r.gMatrix[3].c2)}</td>
-            <td class="num-right mono">${fmtNum(r.gMatrix[4].c1)} / ${fmtNum(r.gMatrix[4].c2)}</td>
+            ${fmtGroupCell(1)}
+            ${fmtGroupCell(2)}
+            ${fmtGroupCell(3)}
+            ${fmtGroupCell(4)}
             <td class="num-right"><strong>${fmtNum(r.totalC1)}</strong></td>
             <td class="num-right"><strong>${fmtNum(r.totalC2)}</strong></td>
             <td class="num-right" style="color:${r.diff !== 0 ? 'var(--danger)' : 'inherit'};">${fmtNum(r.diff)}</td>
             <td class="num-right">${totalDefHtml}</td>
-            <td>${statusBadge}</td>
+            <td>${statusBadge}${actionBtn}</td>
           </tr>
         `;
       }).join('');
@@ -3339,21 +3404,109 @@
     }
 
     /* =========================================================================
-       PESTAÑA 3: DESEMPATE (CONTEO 3 AUDITORÍA)
+       PESTAÑA 3: CONSOLIDADO TOTAL (AUDITORÍA POR GRUPO Y CONTEO 3)
        ========================================================================= */
+    function selectC3GroupScope(groupVal) {
+      const sel = document.getElementById('filterC3Group');
+      if (sel) sel.value = String(groupVal);
+      c3Page = 1;
+      renderDesempateC3();
+    }
+
+    function openAuditForSku(stellar, groupNum) {
+      switchTab('tab-desempate');
+      const gSel = document.getElementById('filterC3Group');
+      if (gSel) gSel.value = groupNum ? String(groupNum) : 'ALL';
+      const sInp = document.getElementById('filterC3Search');
+      if (sInp) sInp.value = stellar || '';
+      c3Page = 1;
+      renderDesempateC3();
+    }
+
+    function buildGroupOriginBadgesHtml(r, selectedGroup) {
+      const locShort = { almacen: 'Alm', bodega: 'Bod', piso: 'Piso', merma: 'Merma' };
+      const badges = [];
+
+      for (let g = 1; g <= 4; g++) {
+        const gm = r.gMatrix[g];
+        if (!gm.hasActivity && gm.c1 === 0 && gm.c2 === 0) continue;
+
+        const isFocused = selectedGroup !== 'ALL' && Number(selectedGroup) === g;
+        if (gm.hasAnyDiff) {
+          const locDetails = [];
+          for (const loc of ['almacen', 'bodega', 'piso', 'merma']) {
+            if (gm.diffLocs[loc]) {
+              locDetails.push(`${locShort[loc]}: ${fmtNum(gm.c1Locs[loc])}/${fmtNum(gm.c2Locs[loc])}`);
+            }
+          }
+          badges.push(
+            `<span class="badge badge-danger" style="${isFocused ? 'outline:2px solid var(--primary);' : ''}" title="Diferencia detectada en Grupo ${g}">⚠️ G${g} (${locDetails.join(' • ')})</span>`
+          );
+        } else {
+          badges.push(
+            `<span class="badge badge-muted" style="${isFocused ? 'border-color:var(--primary); color:var(--primary);' : ''}" title="Grupo ${g} conciliado">✓ G${g}: ${fmtNum(gm.c1)}/${fmtNum(gm.c2)}</span>`
+          );
+        }
+      }
+
+      if (badges.length === 0) return '';
+      return `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">${badges.join('')}</div>`;
+    }
+
     function renderDesempateC3() {
-      const { rows } = build4GroupConsolidatedModel();
+      const { rows, diffCount, groupDiffCounts } = build4GroupConsolidatedModel();
+      const groupScope = document.getElementById('filterC3Group')?.value || 'ALL';
       const mode = document.getElementById('filterC3Mode')?.value || 'DIFF_ONLY';
       const q = (document.getElementById('filterC3Search')?.value || '').trim().toLowerCase();
 
+      // Actualizar barra rápida de diferencias por grupo
+      const summaryBar = document.getElementById('c3GroupDiffSummaryBar');
+      if (summaryBar) {
+        const makeChip = (val, label, count) => {
+          const isActive = groupScope === String(val);
+          const hasDiffs = count > 0;
+          const baseStyle = isActive
+            ? 'background:var(--primary); color:#fff; border-color:var(--primary);'
+            : (hasDiffs ? 'background:var(--danger-soft); color:var(--danger); border-color:rgba(220,38,38,0.35);' : '');
+          return `<button type="button" class="btn btn-sm" style="${baseStyle}" onclick="selectC3GroupScope('${val}')">${label} <strong>(${count} dif)</strong></button>`;
+        };
+        summaryBar.innerHTML =
+          `<span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">Origen de diferencias:</span>` +
+          makeChip('ALL', '🌐 Todos (G1–G4)', diffCount) +
+          makeChip('1', 'Grupo 1', groupDiffCounts[1]) +
+          makeChip('2', 'Grupo 2', groupDiffCounts[2]) +
+          makeChip('3', 'Grupo 3', groupDiffCounts[3]) +
+          makeChip('4', 'Grupo 4', groupDiffCounts[4]);
+      }
+
+      // Actualizar encabezados según el grupo seleccionado
+      const scopeTag = groupScope === 'ALL' ? '' : ` G${groupScope}`;
+      const thAlm = document.getElementById('thC3Alm');
+      const thBod = document.getElementById('thC3Bod');
+      const thPiso = document.getElementById('thC3Piso');
+      const thMerma = document.getElementById('thC3Merma');
+      if (thAlm) thAlm.textContent = `Almacén${scopeTag} (C1 / C2)`;
+      if (thBod) thBod.textContent = `Bodega${scopeTag} (C1 / C2)`;
+      if (thPiso) thPiso.textContent = `Piso Vta${scopeTag} (C1 / C2)`;
+      if (thMerma) thMerma.textContent = `Merma${scopeTag} (C1 / C2)`;
+
+      const isSingleGroup = groupScope !== 'ALL';
+      const gNum = isSingleGroup ? Number(groupScope) : 0;
+
       const filtered = rows.filter(r => {
         if (!r.stellar) return false;
-        if (mode === 'DIFF_ONLY' && !r.hasAnyDiff) return false;
+
+        const targetDiffLocs = isSingleGroup ? r.gMatrix[gNum].diffLocs : r.diffLocs;
+        const targetHasDiff = isSingleGroup ? r.gMatrix[gNum].hasAnyDiff : (r.hasAnyDiff || r.diffGroups.length > 0);
+
+        if (isSingleGroup && !r.gMatrix[gNum].hasActivity && !targetHasDiff) return false;
+        if (mode === 'DIFF_ONLY' && !targetHasDiff) return false;
         if (mode === 'PENDING_C3' && !r.hasAnyRevisar) return false;
-        if (mode === 'DIFF_ALMACEN' && !r.diffLocs?.almacen) return false;
-        if (mode === 'DIFF_BODEGA' && !r.diffLocs?.bodega) return false;
-        if (mode === 'DIFF_PISO' && !r.diffLocs?.piso) return false;
-        if (mode === 'DIFF_MERMA' && !r.diffLocs?.merma) return false;
+        if (mode === 'DIFF_ALMACEN' && !targetDiffLocs?.almacen) return false;
+        if (mode === 'DIFF_BODEGA' && !targetDiffLocs?.bodega) return false;
+        if (mode === 'DIFF_PISO' && !targetDiffLocs?.piso) return false;
+        if (mode === 'DIFF_MERMA' && !targetDiffLocs?.merma) return false;
+
         if (q) {
           return String(r.stellar).toLowerCase().includes(q)
             || String(r.barcode).toLowerCase().includes(q)
@@ -3366,8 +3519,11 @@
       const pagBox = document.getElementById('pag-desempate');
 
       if (filtered.length === 0) {
+        const emptyScopeMsg = isSingleGroup
+          ? `en <strong>Grupo ${gNum}</strong>`
+          : 'en los 4 grupos';
         tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--text-muted);">
-          ✅ No hay diferencias ubicación por ubicación (Almacén, Bodega, Piso, Merma) con el filtro actual.
+          ✅ No hay diferencias ${emptyScopeMsg} con el filtro seleccionado.
         </td></tr>`;
         if (pagBox) pagBox.innerHTML = '';
         return;
@@ -3380,25 +3536,37 @@
 
       tbody.innerHTML = slice.map(r => {
         const c3 = state.conteo3[r.stellar] || {};
+        const activeC1Locs = isSingleGroup ? r.gMatrix[gNum].c1Locs : r.c1Locs;
+        const activeC2Locs = isSingleGroup ? r.gMatrix[gNum].c2Locs : r.c2Locs;
+        const activeDiffLocs = isSingleGroup ? r.gMatrix[gNum].diffLocs : r.diffLocs;
+
         const cellPair = (loc) => {
-          const v1 = r.c1Locs[loc];
-          const v2 = r.c2Locs[loc];
-          const diff = Boolean(r.diffLocs?.[loc]);
-          return `<span style="${diff ? 'color:var(--danger); font-weight:800;' : ''}">${fmtNum(v1)} / ${fmtNum(v2)}</span>`;
+          const v1 = activeC1Locs[loc];
+          const v2 = activeC2Locs[loc];
+          const diff = Boolean(activeDiffLocs?.[loc]);
+          const globalHint = isSingleGroup && (r.c1Locs[loc] !== v1 || r.c2Locs[loc] !== v2)
+            ? `<div style="font-size:10px; color:var(--text-muted);">Total 4G: ${fmtNum(r.c1Locs[loc])}/${fmtNum(r.c2Locs[loc])}</div>`
+            : '';
+          return `<span style="${diff ? 'color:var(--danger); font-weight:800;' : ''}">${fmtNum(v1)} / ${fmtNum(v2)}</span>${globalHint}`;
         };
         const inputStyle = (loc) => {
-          const needsC3 = Boolean(r.diffLocs?.[loc]) && (c3[loc] === null || c3[loc] === undefined || c3[loc] === '');
+          const needsC3 = Boolean(r.diffLocs?.[loc] || activeDiffLocs?.[loc]) && (c3[loc] === null || c3[loc] === undefined || c3[loc] === '');
           return needsC3 ? 'border-color:var(--danger); background:var(--danger-soft);' : '';
         };
         const totalDefHtml = r.totalDef === 'FALTA AUDITORÍA'
           ? `<span class="badge badge-danger">REVISAR</span>`
           : `<strong style="color:var(--success);">${fmtNum(r.totalDef)}</strong>`;
 
+        const originBadges = buildGroupOriginBadgesHtml(r, groupScope);
+
         return `
           <tr class="${r.hasAnyRevisar ? 'row-diff' : ''}">
             <td class="mono" style="font-weight:700;">${escapeHtml(r.stellar)}</td>
             <td class="mono">${escapeHtml(r.barcode)}</td>
-            <td style="font-weight:600;">${escapeHtml(r.product)}</td>
+            <td style="min-width:240px;">
+              <div style="font-weight:600;">${escapeHtml(r.product)}</div>
+              ${originBadges}
+            </td>
             <td class="num-right mono">${cellPair('almacen')}</td>
             <td><input class="cell-input cell-num" style="${inputStyle('almacen')}" type="number" step="any" value="${c3.almacen ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'almacen', this.value)" /></td>
@@ -3417,8 +3585,9 @@
       }).join('');
 
       if (pagBox) {
+        const scopeLabel = isSingleGroup ? `en <strong>Grupo ${gNum}</strong>` : 'en <strong>Todos los Grupos (G1–G4)</strong>';
         pagBox.innerHTML = `
-          <div>Mostrando <strong>${start + 1}–${start + slice.length}</strong> de <strong>${filtered.length.toLocaleString('es-VE')}</strong> SKUs</div>
+          <div>Mostrando <strong>${start + 1}–${start + slice.length}</strong> de <strong>${filtered.length.toLocaleString('es-VE')}</strong> SKUs ${scopeLabel}</div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn btn-sm" ${c3Page <= 1 ? 'disabled' : ''} onclick="c3Page--; renderDesempateC3()">◀ Anterior</button>
             <span>Página <strong>${c3Page}</strong> de <strong>${totalPages}</strong></span>
@@ -3458,7 +3627,7 @@
               equipo: `${deviceTag} (${state.userName})`
             })
           });
-          toast(`Desempate Conteo 3 guardado para Stellar ${st}.`, 'success');
+          toast(`Consolidado Total (C3) guardado para Stellar ${st}.`, 'success');
         } catch (e) {}
       }
     }
@@ -3598,9 +3767,9 @@
           <div class="alert alert-danger">
             <div>
               <strong>🚨 Atención: Hay ${faltaCount} SKU(s) con diferencia entre Conteo 1 y Conteo 2 sin desempate en Conteo 3.</strong>
-              Esos productos no se exportan hasta que se resuelvan en <strong>Desempate (Conteo 3)</strong>.
+              Esos productos no se exportan hasta que se resuelvan en <strong>Consolidado Total</strong>.
             </div>
-            <button class="btn btn-danger btn-sm" onclick="switchTab('tab-desempate')">Ir a Desempate C3</button>
+            <button class="btn btn-danger btn-sm" onclick="switchTab('tab-desempate')">Ir a Consolidado Total</button>
           </div>
         `);
       }
