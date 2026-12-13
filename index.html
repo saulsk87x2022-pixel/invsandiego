@@ -1120,7 +1120,7 @@
             <thead>
               <tr>
                 <th style="width:50px;">#</th>
-                <th>Codigo_Producto Stellar</th>
+                <th>Codigo_Stellar</th>
                 <th>Código de Barra</th>
                 <th>Producto</th>
                 <th>Departamento</th>
@@ -1217,12 +1217,15 @@
               onfocus="onScannerLiveInput()"
               onkeydown="handleScannerKeyDown(event)" />
 
-            <select id="scanTargetLocMain" class="select" title="Ubicación donde se sumará la lectura">
-              <option value="piso" selected>📍 Piso de Vta.</option>
-              <option value="almacen">🏭 Almacén</option>
-              <option value="bodega">📦 Bodega</option>
-              <option value="merma">🗑️ Merma</option>
-            </select>
+            <div style="display:inline-flex; align-items:center; gap:5px;">
+              <select id="scanTargetLocMain" class="select" title="Ubicación donde se sumará la lectura">
+                <option value="almacen" selected>🏭 Almacén</option>
+                <option value="bodega">📦 Bodega</option>
+                <option value="piso">📍 Piso de Vta.</option>
+                <option value="merma">🗑️ Merma</option>
+              </select>
+              <span id="scanLocLockBadge" class="badge badge-info" title="Controlado por la Fase Global superior">🔒 Fase</span>
+            </div>
 
             <button class="btn btn-primary" type="button" onclick="togglePhoneCameraScanner()" title="Escanear con cámara del teléfono">📷 Cámara</button>
 
@@ -1314,7 +1317,7 @@
               <tr>
                 <th>Cód. Barra</th>
                 <th>Producto</th>
-                <th>Cód. Stellar</th>
+                <th>Codigo_Stellar</th>
                 <th style="text-align:right;">G1 (C1/C2)</th>
                 <th style="text-align:right;">G2 (C1/C2)</th>
                 <th style="text-align:right;">G3 (C1/C2)</th>
@@ -1343,7 +1346,12 @@
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <select id="filterC3Mode" class="select" onchange="c3Page=1; renderDesempateC3()">
-              <option value="DIFF_ONLY" selected>🚨 Solo SKUs con Diferencia (C1 ≠ C2)</option>
+              <option value="DIFF_ONLY" selected>🚨 Con Diferencia por Ubicación (Alm / Bod / Piso / Merma)</option>
+              <option value="PENDING_C3">⏳ Pendientes sin Auditar en C3</option>
+              <option value="DIFF_ALMACEN">🏭 Diferencia en Almacén (C1 ≠ C2)</option>
+              <option value="DIFF_BODEGA">📦 Diferencia en Bodega (C1 ≠ C2)</option>
+              <option value="DIFF_PISO">🛒 Diferencia en Piso de Vta. (C1 ≠ C2)</option>
+              <option value="DIFF_MERMA">🗑️ Diferencia en Merma (C1 ≠ C2)</option>
               <option value="ALL">Todos los SKUs consolidados</option>
             </select>
             <input id="filterC3Search" class="input" type="text" placeholder="Buscar SKU para desempatar..." oninput="c3Page=1; renderDesempateC3()" />
@@ -1354,7 +1362,7 @@
           <table>
             <thead>
               <tr>
-                <th>Cód. Stellar</th>
+                <th>Codigo_Stellar</th>
                 <th>Cód. Barra</th>
                 <th>Producto</th>
                 <th style="text-align:right;">Almacén (C1 / C2)</th>
@@ -1495,7 +1503,7 @@
                 <th>Evento</th>
                 <th>ID_Evento</th>
                 <th>Cód. Barra</th>
-                <th>Cód. Stellar</th>
+                <th>Codigo_Stellar</th>
                 <th>Producto</th>
                 <th>Ubicación</th>
                 <th style="text-align:right;">Cant.</th>
@@ -1595,7 +1603,7 @@
       </div>
       <div style="display:grid; gap:10px;">
         <div>
-          <label style="font-size:11.5px; font-weight:700;">Codigo_Producto Stellar *</label>
+          <label style="font-size:11.5px; font-weight:700;">Codigo_Stellar *</label>
           <input id="newDataStellar" class="input mono" style="width:100%;" placeholder="Ej: 428" />
         </div>
         <div>
@@ -1665,16 +1673,38 @@
           <button class="btn btn-primary" onclick="closeModal('cloudConfigModal'); pushFullDataToCloud('REPLACE')">📦 Subir DATA_MAESTRO</button>
           <button class="btn" onclick="closeModal('cloudConfigModal'); pullDataMaestroFromCloud(true)">⬇️ Descargar DATA</button>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn" onclick="closeModal('cloudConfigModal')">Cancelar</button>
-          <button class="btn btn-primary" onclick="saveCloudConfig()">💾 Guardar y Conectar</button>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-sm" onclick="resetDefaultCloudUrl()" title="Restaurar URL /exec preconfigurada en el código">🔄 URL por Defecto</button>
+          <button type="button" class="btn" onclick="closeModal('cloudConfigModal')">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="saveCloudConfig()">💾 Guardar y Conectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ALERTA / BLOQUEO DE PROVISIONALES ANTES DEL .TXT STELLAR -->
+  <div class="modal-backdrop" id="provisionalWarningModal">
+    <div class="modal" style="max-width:640px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title" style="color:var(--warning);">⚠️ Productos Provisionales sin Codigo_Stellar</div>
+          <div class="card-subtitle">Hay productos contados (cantidad &gt; 0) que aún no tienen un <strong>Codigo_Stellar</strong> asignado y quedarían fuera del archivo <code>.TXT</code>.</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="closeModal('provisionalWarningModal')">✖</button>
+      </div>
+      <div id="provisionalWarningBody" style="max-height:280px; overflow-y:auto; margin-bottom:12px;"></div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-warning" onclick="closeModal('provisionalWarningModal'); goFixProvisionals();">🔍 Ir a Homologar Provisionales</button>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn" onclick="closeModal('provisionalWarningModal')">Cancelar</button>
+          <button type="button" class="btn btn-danger" onclick="closeModal('provisionalWarningModal'); executeDownloadCargaTxt();">⚠️ Ignorar y Descargar .TXT</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- MODAL ESCÁNER CON CÁMARA DE TELÉFONO -->
-  <div class="modal-backdrop" id="phoneCameraModal" onkeydown="if(event.key==='Escape'){ event.preventDefault(); closePhoneCameraScanner(); }">
+  <div class="modal-backdrop" id="phoneCameraModal" onclick="if(event.target===this){ closePhoneCameraScanner(); }" onkeydown="if(event.key==='Escape'){ event.preventDefault(); closePhoneCameraScanner(); }">
     <div class="modal" style="max-width:420px;">
       <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
         <div class="card-title" id="phoneCameraTitle">📷 Escanear Código de Barras</div>
@@ -1718,6 +1748,7 @@
     let state = {
       sweepName: '',
       userName: 'Analista de Inventario',
+      globalPhase: 'almacen', // 'almacen' | 'bodega' | 'piso_venta' | 'libre'
       activeGroup: 1,       // 1..4
       activeConteo: 1,      // 1..2
       scanAutoPlusOne: false,
@@ -1729,6 +1760,107 @@
       conteo3: {},          // { [stellar]: { almacen: null|num, bodega: null|num, piso: null|num, merma: null|num } }
       bitacora: []
     };
+
+    function round4(n) {
+      return Math.round((Number(n) || 0) * 10000) / 10000;
+    }
+
+    function focusScannerInput(selectText = false) {
+      const doFocus = () => {
+        const sc = document.getElementById('scannerInputMain');
+        if (!sc) return;
+        const activePanel = document.querySelector('.tab-panel.active')?.id;
+        if (activePanel !== 'tab-toma') return;
+        if (document.querySelector('.modal-backdrop.open')) return;
+        sc.focus({ preventScroll: true });
+        if (selectText && typeof sc.select === 'function') {
+          try { sc.select(); } catch (e) {}
+        }
+      };
+      doFocus();
+      requestAnimationFrame(doFocus);
+      setTimeout(doFocus, 50);
+    }
+
+    function deduplicateDataMaestro() {
+      if (!Array.isArray(state.data)) {
+        state.data = [];
+        return;
+      }
+      const seen = new Map();
+      const clean = [];
+      for (const item of state.data) {
+        if (!item) continue;
+        const st = normCode(item.stellar || item.codigo_stellar);
+        const bc = normCode(item.barcode || item.codigo_barra) || '-';
+        const cleanItem = {
+          stellar: st,
+          barcode: bc,
+          product: String(item.product || item.producto || '').trim(),
+          dept: String(item.dept || item.departamento || '').trim(),
+          group: String(item.group || item.grupo || '').trim(),
+          subgroup: String(item.subgroup || item.sub_grupo || '').trim()
+        };
+        if (!st && !cleanItem.product) continue;
+        if (st) {
+          if (seen.has(st)) {
+            clean[seen.get(st)] = cleanItem;
+            continue;
+          }
+          seen.set(st, clean.length);
+        }
+        clean.push(cleanItem);
+      }
+      state.data = clean;
+    }
+
+    function deduplicateSheetRows(sheetName) {
+      const list = state.sheets[sheetName];
+      if (!Array.isArray(list) || list.length <= 1) return false;
+      const byStellar = new Map();
+      const byBarcode = new Map();
+      const clean = [];
+      let changed = false;
+
+      for (const r of list) {
+        if (!r) { changed = true; continue; }
+        const st = normCode(r.stellar);
+        const bc = normCloudBarcode(r.barcode);
+        let existingIdx = -1;
+        if (st && byStellar.has(st)) {
+          existingIdx = byStellar.get(st);
+        } else if (!st && bc && byBarcode.has(bc)) {
+          existingIdx = byBarcode.get(bc);
+        }
+
+        if (existingIdx !== -1) {
+          const target = clean[existingIdx];
+          target.almacen = round4(numVal(target.almacen) + numVal(r.almacen));
+          target.bodega = round4(numVal(target.bodega) + numVal(r.bodega));
+          target.piso = round4(numVal(target.piso) + numVal(r.piso));
+          target.merma = round4(numVal(target.merma) + numVal(r.merma));
+          if (!normCode(target.stellar) && st) target.stellar = st;
+          if ((!target.barcode || target.barcode === '-') && bc) target.barcode = bc;
+          if ((!target.product || target.product.startsWith('PROVISIONAL')) && r.product && !r.product.startsWith('PROVISIONAL')) {
+            target.product = r.product;
+          }
+          if (r.estado === 'Sincronizado') target.estado = 'Sincronizado';
+          if (r._awaitingQty) target._awaitingQty = true;
+          changed = true;
+          continue;
+        }
+
+        const idx = clean.length;
+        clean.push(r);
+        if (st) byStellar.set(st, idx);
+        if (bc) byBarcode.set(bc, idx);
+      }
+
+      if (changed) {
+        state.sheets[sheetName] = clean;
+      }
+      return changed;
+    }
 
     // Índices O(1) para catálogo DATA_MAESTRO
     let dataMapByStellar = new Map();
@@ -2002,11 +2134,20 @@
         }
       }
 
+      deduplicateDataMaestro();
+      for (const s of ALL_GROUP_SHEETS) {
+        deduplicateSheetRows(s);
+      }
+
       loadEventQueueFromLocalStorage();
 
       document.getElementById('cfgSweepName').value = state.sweepName || '';
       document.getElementById('cfgUserName').value = state.userName || 'Analista de Inventario';
       if (state.dark) document.body.classList.add('dark');
+
+      // Sincronizar Fase Global superior con la Ubicación del escáner inferior (y bloquear si no es Libre)
+      const initialPhase = state.globalPhase || document.getElementById('cfgGlobalPhase')?.value || 'almacen';
+      applyGlobalPhaseToLocation(initialPhase, false);
 
       // Iniciar siempre sin +1 automático para dirigir a la ubicación y permitir conteo acumulativo (+ / -)
       state.scanAutoPlusOne = false;
@@ -2020,7 +2161,7 @@
       renderAll();
 
       setTimeout(() => {
-        document.getElementById('scannerInputMain')?.focus();
+        focusScannerInput(false);
       }, 80);
     }
 
@@ -2582,25 +2723,25 @@
             </td>
             <td>${escapeHtml(r.dept || '-')}</td>
             <td>${escapeHtml(r.group || '-')}</td>
-            <td><input id="qty-${r.id}-almacen" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.almacen || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-almacen" class="cell-input cell-num" type="text" inputmode="decimal" enterkeyhint="done" value="${r.almacen || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'almacen')"
-              onblur="commitQtyEdit(this, '${r.id}', 'almacen', false)"
+              onblur="onQtyBlur(event, this, '${r.id}', 'almacen')"
               onkeydown="handleQtyKeyDown(event, this, '${r.id}', 'almacen')" /></td>
-            <td><input id="qty-${r.id}-bodega" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.bodega || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-bodega" class="cell-input cell-num" type="text" inputmode="decimal" enterkeyhint="done" value="${r.bodega || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'bodega')"
-              onblur="commitQtyEdit(this, '${r.id}', 'bodega', false)"
+              onblur="onQtyBlur(event, this, '${r.id}', 'bodega')"
               onkeydown="handleQtyKeyDown(event, this, '${r.id}', 'bodega')" /></td>
-            <td><input id="qty-${r.id}-piso" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.piso || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-piso" class="cell-input cell-num" type="text" inputmode="decimal" enterkeyhint="done" value="${r.piso || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'piso')"
-              onblur="commitQtyEdit(this, '${r.id}', 'piso', false)"
+              onblur="onQtyBlur(event, this, '${r.id}', 'piso')"
               onkeydown="handleQtyKeyDown(event, this, '${r.id}', 'piso')" /></td>
-            <td><input id="qty-${r.id}-merma" class="cell-input cell-num" type="text" inputmode="decimal" value="${r.merma || ''}" placeholder="0"
+            <td><input id="qty-${r.id}-merma" class="cell-input cell-num" type="text" inputmode="decimal" enterkeyhint="done" value="${r.merma || ''}" placeholder="0"
               title="Escribe cantidad a sumar (ej. 15) o restar con signo menos (ej. -5) y presiona Enter"
               onfocus="onQtyFocus(this, '${r.id}', 'merma')"
-              onblur="commitQtyEdit(this, '${r.id}', 'merma', false)"
+              onblur="onQtyBlur(event, this, '${r.id}', 'merma')"
               onkeydown="handleQtyKeyDown(event, this, '${r.id}', 'merma')" /></td>
             <td id="atot-${r.id}" class="num-right" style="font-size:13px; color:var(--primary);">${fmtNum(total)}</td>
             <td>${statusBadge}</td>
@@ -2639,8 +2780,18 @@
       inputEl.value = '';
     }
 
+    function onQtyBlur(event, inputEl, rowId, locKey) {
+      // Si el usuario tocó "Listo/✓" en teclado móvil (sin otro control destino), devolver foco al escáner
+      const nextEl = event?.relatedTarget || null;
+      const clickedAnotherControl = nextEl && (
+        nextEl.matches?.('input, select, textarea, button, a') ||
+        nextEl.closest?.('.modal-backdrop')
+      );
+      commitQtyEdit(inputEl, rowId, locKey, !clickedAnotherControl);
+    }
+
     function handleQtyKeyDown(event, inputEl, rowId, locKey) {
-      if (event.key === 'Enter') {
+      if (event.key === 'Enter' || event.keyCode === 13) {
         event.preventDefault();
         commitQtyEdit(inputEl, rowId, locKey, true);
       } else if (event.key === 'Escape') {
@@ -2654,8 +2805,7 @@
         const base = numVal(inputEl.dataset.baseVal);
         inputEl.placeholder = '0';
         inputEl.value = base === 0 ? '' : String(base);
-        const sc = document.getElementById('scannerInputMain');
-        if (sc) sc.focus();
+        focusScannerInput(false);
       }
     }
 
@@ -2679,8 +2829,7 @@
       if (raw === '') {
         inputEl.value = base === 0 ? '' : String(base);
         if (returnToScanner) {
-          const sc = document.getElementById('scannerInputMain');
-          if (sc) sc.focus();
+          focusScannerInput(false);
         }
         return;
       }
@@ -2694,8 +2843,7 @@
       if (isNaN(parsedDelta) || parsedDelta === 0) {
         inputEl.value = base === 0 ? '' : String(base);
         if (returnToScanner) {
-          const sc = document.getElementById('scannerInputMain');
-          if (sc) sc.focus();
+          focusScannerInput(false);
         }
         return;
       }
@@ -2740,21 +2888,83 @@
 
       saveStateNow();
       if (returnToScanner) {
-        const sc = document.getElementById('scannerInputMain');
-        if (sc) { sc.focus(); sc.select(); }
+        focusScannerInput(true);
       }
     }
 
     function onRowStellarEdit(rowId, newValRaw) {
       const sheetName = getActiveSheetName();
-      const row = getActiveSheetList().find(r => r.id === rowId);
+      const list = getActiveSheetList();
+      const row = list.find(r => r.id === rowId);
       if (!row) return;
 
-      const st = normCode(newValRaw);
-      row.stellar = st;
-      const master = lookupMaster(st);
+      const oldSt = normCode(row.stellar);
+      const oldBc = row.barcode;
+      const stInput = normCode(newValRaw);
+      const master = lookupMaster(stInput);
+      const finalSt = master ? normCode(master.stellar) : stInput;
+
+      // Verificar si ya existe otra fila con ese mismo Codigo_Stellar en la hoja actual
+      const dupRow = finalSt ? list.find(r => r.id !== rowId && normCode(r.stellar) === finalSt) : null;
+      if (dupRow) {
+        dupRow.almacen = round4(numVal(dupRow.almacen) + numVal(row.almacen));
+        dupRow.bodega = round4(numVal(dupRow.bodega) + numVal(row.bodega));
+        dupRow.piso = round4(numVal(dupRow.piso) + numVal(row.piso));
+        dupRow.merma = round4(numVal(dupRow.merma) + numVal(row.merma));
+        if (master) {
+          dupRow.barcode = master.barcode || dupRow.barcode || '-';
+          dupRow.product = master.product || dupRow.product;
+          dupRow.dept = master.dept || dupRow.dept;
+          dupRow.group = master.group || dupRow.group;
+          dupRow.subgroup = master.subgroup || dupRow.subgroup;
+          dupRow.estado = 'Sincronizado';
+        }
+        state.sheets[sheetName] = list.filter(r => r.id !== rowId);
+        activeHighlightedRowId = dupRow.id;
+
+        removeSkuFromLocalQueue(sheetName, oldSt, oldBc);
+        registerLocalTombstone(sheetName, oldSt, oldBc, Date.now());
+        sendImmediateCloudAction({
+          action: 'delete_row',
+          hoja_conteo: sheetName,
+          codigo_stellar: oldSt,
+          codigo_barra: normCloudBarcode(oldBc) || '-',
+          producto: row.product || '',
+          deleted_at: Date.now(),
+          equipo: `${deviceTag} (${state.userName})`
+        });
+
+        enqueueAntiDuplicateEvent({
+          hoja_conteo: sheetName,
+          grupo_num: state.activeGroup,
+          conteo_num: state.activeConteo,
+          codigo_barra: dupRow.barcode || '-',
+          codigo_stellar: dupRow.stellar,
+          producto: dupRow.product || '',
+          dep: dupRow.dept || '',
+          grupo: dupRow.group || '',
+          subgrupo: dupRow.subgroup || '',
+          ubicacion: 'almacen',
+          cantidad: 0,
+          modo: 'set',
+          valores: {
+            almacen: numVal(dupRow.almacen),
+            bodega: numVal(dupRow.bodega),
+            piso_venta: numVal(dupRow.piso),
+            merma: numVal(dupRow.merma)
+          },
+          estado: dupRow.estado || 'Sincronizado'
+        });
+
+        playScanBeep('ok');
+        toast(`🔗 Codigo_Stellar ${finalSt} ya existía: cantidades fusionadas sin duplicar SKU.`, 'info');
+        saveStateNow();
+        renderActiveSheetTable();
+        return;
+      }
+
+      row.stellar = finalSt;
       if (master) {
-        row.stellar = normCode(master.stellar);
         row.barcode = master.barcode || row.barcode || '-';
         row.product = master.product || row.product;
         row.dept = master.dept || row.dept;
@@ -2766,7 +2976,7 @@
       } else {
         row.estado = 'Provisional';
         playScanBeep('provisional');
-        toast(`⚠️ Código "${st}" no existe en DATA_MAESTRO (Provisional).`, 'warn');
+        toast(`⚠️ Código "${finalSt}" no existe en DATA_MAESTRO (Provisional).`, 'warn');
       }
 
       enqueueAntiDuplicateEvent({
@@ -2946,17 +3156,21 @@
         const diff = +(totalC2 - totalC1).toFixed(4);
 
         const defLocs = {};
+        const diffLocs = { almacen: false, bodega: false, piso: false, merma: false };
         let hasAnyDiff = false;
         let hasAnyRevisar = false;
 
         for (const loc of ['almacen', 'bodega', 'piso', 'merma']) {
-          const v1 = entry.c1Locs[loc];
-          const v2 = entry.c2Locs[loc];
-          if (v1 !== v2) hasAnyDiff = true;
+          const v1 = round4(entry.c1Locs[loc]);
+          const v2 = round4(entry.c2Locs[loc]);
+          const locHasDiff = Math.abs(v1 - v2) > 0.0001;
+          diffLocs[loc] = locHasDiff;
+          if (locHasDiff) hasAnyDiff = true;
+
           const v3 = (c3Obj[loc] !== null && c3Obj[loc] !== undefined && c3Obj[loc] !== '') ? Number(c3Obj[loc]) : null;
           if (v3 !== null && !isNaN(v3)) {
-            defLocs[loc] = v3;
-          } else if (v1 === v2) {
+            defLocs[loc] = round4(v3);
+          } else if (!locHasDiff) {
             defLocs[loc] = v2;
           } else {
             defLocs[loc] = 'REVISAR';
@@ -2969,7 +3183,7 @@
 
         const totalDef = hasAnyRevisar
           ? 'FALTA AUDITORÍA'
-          : +(defLocs.almacen + defLocs.bodega + defLocs.piso + defLocs.merma).toFixed(4);
+          : round4(defLocs.almacen + defLocs.bodega + defLocs.piso + defLocs.merma);
 
         rows.push({
           ...entry,
@@ -2977,6 +3191,7 @@
           totalC2,
           diff,
           defLocs,
+          diffLocs,
           hasAnyDiff,
           hasAnyRevisar,
           totalDef
@@ -3134,6 +3349,11 @@
       const filtered = rows.filter(r => {
         if (!r.stellar) return false;
         if (mode === 'DIFF_ONLY' && !r.hasAnyDiff) return false;
+        if (mode === 'PENDING_C3' && !r.hasAnyRevisar) return false;
+        if (mode === 'DIFF_ALMACEN' && !r.diffLocs?.almacen) return false;
+        if (mode === 'DIFF_BODEGA' && !r.diffLocs?.bodega) return false;
+        if (mode === 'DIFF_PISO' && !r.diffLocs?.piso) return false;
+        if (mode === 'DIFF_MERMA' && !r.diffLocs?.merma) return false;
         if (q) {
           return String(r.stellar).toLowerCase().includes(q)
             || String(r.barcode).toLowerCase().includes(q)
@@ -3147,7 +3367,7 @@
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--text-muted);">
-          ✅ No hay diferencias pendientes entre Conteo 1 y Conteo 2.
+          ✅ No hay diferencias ubicación por ubicación (Almacén, Bodega, Piso, Merma) con el filtro actual.
         </td></tr>`;
         if (pagBox) pagBox.innerHTML = '';
         return;
@@ -3163,8 +3383,12 @@
         const cellPair = (loc) => {
           const v1 = r.c1Locs[loc];
           const v2 = r.c2Locs[loc];
-          const diff = v1 !== v2;
+          const diff = Boolean(r.diffLocs?.[loc]);
           return `<span style="${diff ? 'color:var(--danger); font-weight:800;' : ''}">${fmtNum(v1)} / ${fmtNum(v2)}</span>`;
+        };
+        const inputStyle = (loc) => {
+          const needsC3 = Boolean(r.diffLocs?.[loc]) && (c3[loc] === null || c3[loc] === undefined || c3[loc] === '');
+          return needsC3 ? 'border-color:var(--danger); background:var(--danger-soft);' : '';
         };
         const totalDefHtml = r.totalDef === 'FALTA AUDITORÍA'
           ? `<span class="badge badge-danger">REVISAR</span>`
@@ -3176,16 +3400,16 @@
             <td class="mono">${escapeHtml(r.barcode)}</td>
             <td style="font-weight:600;">${escapeHtml(r.product)}</td>
             <td class="num-right mono">${cellPair('almacen')}</td>
-            <td><input class="cell-input cell-num" type="number" step="any" value="${c3.almacen ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('almacen')}" type="number" step="any" value="${c3.almacen ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'almacen', this.value)" /></td>
             <td class="num-right mono">${cellPair('bodega')}</td>
-            <td><input class="cell-input cell-num" type="number" step="any" value="${c3.bodega ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('bodega')}" type="number" step="any" value="${c3.bodega ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'bodega', this.value)" /></td>
             <td class="num-right mono">${cellPair('piso')}</td>
-            <td><input class="cell-input cell-num" type="number" step="any" value="${c3.piso ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('piso')}" type="number" step="any" value="${c3.piso ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'piso', this.value)" /></td>
             <td class="num-right mono">${cellPair('merma')}</td>
-            <td><input class="cell-input cell-num" type="number" step="any" value="${c3.merma ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('merma')}" type="number" step="any" value="${c3.merma ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeHtml(r.stellar)}', '${escapeHtml(r.barcode)}', '${escapeHtml(r.product)}', 'merma', this.value)" /></td>
             <td class="num-right">${totalDefHtml}</td>
           </tr>
@@ -3248,6 +3472,46 @@
       return Number.isInteger(qtyNum) ? String(qtyNum) : qtyNum.toFixed(2);
     }
 
+    function getPendingProvisionalsForScope(scope) {
+      const provList = [];
+      const groupsToCheck = scope === 'ALL' ? [1, 2, 3, 4] : [Number(scope) || 1];
+      const byBarcode = new Map();
+
+      for (const g of groupsToCheck) {
+        for (const c of [1, 2]) {
+          const sheetName = `G${g}_Conteo_${c}`;
+          const list = state.sheets[sheetName] || [];
+          for (const r of list) {
+            const st = normCode(r.stellar);
+            if (st && r.estado !== 'Provisional') continue;
+            const qty = round4(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma));
+            if (qty <= 0) continue;
+
+            const bc = normCode(r.barcode) || '-';
+            const key = `${bc}|${r.product || ''}`;
+            if (byBarcode.has(key)) {
+              const existing = byBarcode.get(key);
+              existing.qty = round4(existing.qty + qty);
+              if (!existing.sheets.includes(sheetName)) existing.sheets.push(sheetName);
+            } else {
+              const item = {
+                group: g,
+                conteo: c,
+                sheetName,
+                sheets: [sheetName],
+                barcode: bc,
+                product: r.product || `PROVISIONAL [${bc}]`,
+                qty
+              };
+              byBarcode.set(key, item);
+              provList.push(item);
+            }
+          }
+        }
+      }
+      return provList;
+    }
+
     function getCargaStellarLines() {
       const { rows } = build4GroupConsolidatedModel();
       const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
@@ -3255,6 +3519,7 @@
       const decFormat = document.getElementById('txtDecimalFormat')?.value || 'AUTO';
 
       const faltaCount = rows.filter(r => r.hasAnyRevisar).length;
+      const provisionalRows = getPendingProvisionalsForScope(scope);
       const validRows = [];
       const includedStellar = new Set();
 
@@ -3298,7 +3563,7 @@
         }
       }
 
-      return { validRows, faltaCount };
+      return { validRows, faltaCount, provisionalRows };
     }
 
     function renderCargaStellar() {
@@ -3307,14 +3572,29 @@
         if (fnEl) fnEl.value = getDefaultTxtFilename();
       }
 
-      const { validRows, faltaCount } = getCargaStellarLines();
+      const { validRows, faltaCount, provisionalRows } = getCargaStellarLines();
       const rawDelim = document.getElementById('txtDelimiter')?.value || ',';
       const delim = rawDelim === '\\t' ? '\t' : rawDelim;
       const includeHeader = document.getElementById('txtIncludeHeader')?.value === 'YES';
 
       const alertBox = document.getElementById('carga-alert-area');
+      const alertsHtml = [];
+
+      if (provisionalRows.length > 0) {
+        const totalProvUnits = round4(provisionalRows.reduce((s, p) => s + p.qty, 0));
+        alertsHtml.push(`
+          <div class="alert alert-warn">
+            <div>
+              <strong>⚠️ Alerta de Validación: Hay ${provisionalRows.length} producto(s) provisional(es) con cantidad &gt; 0 (${fmtNum(totalProvUnits)} und.) sin Codigo_Stellar asignado.</strong>
+              No se incluirán en el archivo <code>.TXT</code> hasta que sean homologados en Toma Física.
+            </div>
+            <button class="btn btn-warning btn-sm" onclick="goFixProvisionals()">🔍 Asignar Codigo_Stellar</button>
+          </div>
+        `);
+      }
+
       if (faltaCount > 0) {
-        alertBox.innerHTML = `
+        alertsHtml.push(`
           <div class="alert alert-danger">
             <div>
               <strong>🚨 Atención: Hay ${faltaCount} SKU(s) con diferencia entre Conteo 1 y Conteo 2 sin desempate en Conteo 3.</strong>
@@ -3322,16 +3602,16 @@
             </div>
             <button class="btn btn-danger btn-sm" onclick="switchTab('tab-desempate')">Ir a Desempate C3</button>
           </div>
-        `;
-      } else {
-        alertBox.innerHTML = '';
+        `);
       }
+
+      alertBox.innerHTML = alertsHtml.join('');
 
       document.getElementById('carga-summary-badge').textContent = `${validRows.length.toLocaleString('es-VE')} registros`;
 
       const tbody = document.getElementById('tbody-carga');
       if (validRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--text-muted);">No hay registros con Código Stellar listos para exportar.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--text-muted);">No hay registros con Codigo_Stellar listos para exportar.</td></tr>`;
       } else {
         const slice = validRows.slice(0, 300);
         tbody.innerHTML = slice.map((item, idx) => `
@@ -3352,10 +3632,60 @@
       document.getElementById('txtPreviewArea').value = lines.join('\r\n');
     }
 
-    function downloadCargaTxt() {
+    function openProvisionalWarningModal(provisionalRows) {
+      const body = document.getElementById('provisionalWarningBody');
+      if (body) {
+        body.innerHTML = `
+          <div class="table-wrap" style="max-height:240px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hoja(s)</th>
+                  <th>Cód. Barra</th>
+                  <th>Producto Provisional</th>
+                  <th style="text-align:right;">Cantidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${provisionalRows.map(p => `
+                  <tr class="row-provisional">
+                    <td><span class="badge badge-warn">${escapeHtml(p.sheets.join(', '))}</span></td>
+                    <td class="mono">${escapeHtml(p.barcode)}</td>
+                    <td style="font-weight:600;">${escapeHtml(p.product)}</td>
+                    <td class="num-right mono" style="font-weight:800;">${fmtNum(p.qty)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      document.getElementById('provisionalWarningModal')?.classList.add('open');
+    }
+
+    function goFixProvisionals() {
+      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
+      const provRows = getPendingProvisionalsForScope(scope);
+      if (provRows.length > 0) {
+        const first = provRows[0];
+        state.activeGroup = first.group;
+        state.activeConteo = first.conteo;
+        updateGroupSelectorVisuals();
+      }
+      switchTab('tab-toma');
+      const filterInput = document.getElementById('filterTextActive');
+      if (filterInput) {
+        filterInput.value = 'PROVISIONAL';
+        activePage = 1;
+        renderActiveSheetTable();
+      }
+      toast('Mostrando productos provisionales pendientes por Codigo_Stellar.', 'warn');
+    }
+
+    function executeDownloadCargaTxt() {
       const content = document.getElementById('txtPreviewArea').value;
       if (!content.trim()) {
-        toast('No hay datos para exportar a .TXT.', 'warn');
+        toast('No hay datos con Codigo_Stellar para exportar a .TXT.', 'warn');
         return;
       }
       let fileName = (document.getElementById('txtFileName').value || getDefaultTxtFilename()).trim();
@@ -3364,9 +3694,25 @@
       toast(`Archivo ${fileName} descargado.`, 'success');
     }
 
+    function downloadCargaTxt() {
+      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
+      const provisionalRows = getPendingProvisionalsForScope(scope);
+      if (provisionalRows.length > 0) {
+        playScanBeep('provisional');
+        openProvisionalWarningModal(provisionalRows);
+        return;
+      }
+      executeDownloadCargaTxt();
+    }
+
     function copyCargaTxt() {
       const area = document.getElementById('txtPreviewArea');
       if (!area.value.trim()) return;
+      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
+      const provisionalRows = getPendingProvisionalsForScope(scope);
+      if (provisionalRows.length > 0) {
+        toast(`⚠️ Aviso: Hay ${provisionalRows.length} provisional(es) con cantidad > 0 excluidos del TXT.`, 'warn');
+      }
       area.select();
       navigator.clipboard?.writeText(area.value);
       toast('Contenido TXT copiado al portapapeles.', 'success');
@@ -3378,6 +3724,20 @@
     const DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbz8jLvVRAiTmO2JeV_ZjeBT9ip6rgXJFN1nxJJmGMJQJpN9vg8oBHqLM61STiYWHQBQYg/exec";
     const CLOUD_POLL_MS = 5000;
     const CLOUD_FLUSH_MS = 1200;
+
+    // Garantiza que cualquier dispositivo conecte automáticamente a la URL /exec preconfigurada en el código
+    // sin quedar atascado con una URL vieja o estado pausado en la caché local
+    (function ensureDefaultCloudConnection() {
+      try {
+        const appliedRef = localStorage.getItem('stellar_cloud_default_url_ref');
+        const savedUrl = (localStorage.getItem('stellar_cloud_url') || '').trim();
+        if (appliedRef !== DEFAULT_CLOUD_URL || !savedUrl || !savedUrl.includes('/exec')) {
+          localStorage.setItem('stellar_cloud_url', DEFAULT_CLOUD_URL);
+          localStorage.setItem('stellar_cloud_default_url_ref', DEFAULT_CLOUD_URL);
+          localStorage.setItem('stellar_cloud_enabled', 'YES');
+        }
+      } catch (e) {}
+    })();
 
     let cloudUrl = localStorage.getItem('stellar_cloud_url') || DEFAULT_CLOUD_URL;
     let cloudEnabled = (localStorage.getItem('stellar_cloud_enabled') || 'YES') === 'YES';
@@ -3629,14 +3989,7 @@
         const data = await resp.json();
         if (data && data.ok) {
           if (data.fase_activa) {
-            const sel = document.getElementById('cfgGlobalPhase');
-            if (sel && sel.value !== data.fase_activa) {
-              sel.value = data.fase_activa;
-              if (data.fase_activa !== 'libre') {
-                const locSel = document.getElementById('scanTargetLocMain');
-                if (locSel) locSel.value = data.fase_activa === 'piso_venta' ? 'piso' : data.fase_activa;
-              }
-            }
+            applyGlobalPhaseToLocation(data.fase_activa, false);
           }
 
           if (Array.isArray(data.items) && !isCloudPushing) {
@@ -3768,6 +4121,9 @@
         }
       }
 
+      for (const sName of ALL_GROUP_SHEETS) {
+        deduplicateSheetRows(sName);
+      }
       hasInitialCloudSync = true;
       saveStateNow();
 
@@ -3892,11 +4248,20 @@
       document.getElementById('cloudConfigModal').classList.add('open');
     }
 
+    function resetDefaultCloudUrl() {
+      const inp = document.getElementById('cfgCloudUrlInput');
+      const sel = document.getElementById('cfgCloudEnabledSelect');
+      if (inp) inp.value = DEFAULT_CLOUD_URL;
+      if (sel) sel.value = 'YES';
+      toast('URL /exec preconfigurada restaurada.', 'info');
+    }
+
     function saveCloudConfig() {
       cloudUrl = document.getElementById('cfgCloudUrlInput').value.trim() || DEFAULT_CLOUD_URL;
       cloudEnabled = document.getElementById('cfgCloudEnabledSelect').value === 'YES';
       deviceTag = document.getElementById('cfgDeviceTagInput').value.trim() || deviceTag;
       localStorage.setItem('stellar_cloud_url', cloudUrl);
+      localStorage.setItem('stellar_cloud_default_url_ref', DEFAULT_CLOUD_URL);
       localStorage.setItem('stellar_cloud_enabled', cloudEnabled ? 'YES' : 'NO');
       localStorage.setItem('stellar_device_tag', deviceTag);
       closeModal('cloudConfigModal');
@@ -3908,12 +4273,48 @@
       }
     }
 
+    function applyGlobalPhaseToLocation(phaseValue, persistLocal = true) {
+      const validPhases = ['almacen', 'bodega', 'piso_venta', 'libre'];
+      const phase = validPhases.includes(phaseValue) ? phaseValue : 'almacen';
+      const phaseSel = document.getElementById('cfgGlobalPhase');
+      const locSel = document.getElementById('scanTargetLocMain');
+      const lockBadge = document.getElementById('scanLocLockBadge');
+
+      if (phaseSel && phaseSel.value !== phase) {
+        phaseSel.value = phase;
+      }
+
+      if (locSel) {
+        if (phase === 'libre') {
+          locSel.disabled = false;
+          locSel.style.opacity = '1';
+          locSel.title = 'Ubicación libre: selecciona manualmente dónde sumar la lectura';
+          if (lockBadge) {
+            lockBadge.textContent = '🔓 Libre';
+            lockBadge.className = 'badge badge-ok';
+          }
+        } else {
+          const mappedLoc = phase === 'piso_venta' ? 'piso' : phase;
+          locSel.value = mappedLoc;
+          locSel.disabled = true;
+          locSel.style.opacity = '0.88';
+          locSel.title = 'Ubicación bloqueada automáticamente por la Fase Global seleccionada arriba';
+          if (lockBadge) {
+            lockBadge.textContent = '🔒 Bloqueada';
+            lockBadge.className = 'badge badge-info';
+          }
+        }
+      }
+
+      state.globalPhase = phase;
+      if (persistLocal) {
+        saveStateNow();
+      }
+    }
+
     async function onGlobalPhaseChange() {
       const nuevaFase = document.getElementById('cfgGlobalPhase').value;
-      if (nuevaFase !== 'libre') {
-        const locSel = document.getElementById('scanTargetLocMain');
-        if (locSel) locSel.value = nuevaFase === 'piso_venta' ? 'piso' : nuevaFase;
-      }
+      applyGlobalPhaseToLocation(nuevaFase, true);
       if (!cloudEnabled || !cloudUrl) return;
       try {
         await fetch(cloudUrl, {
@@ -3925,7 +4326,7 @@
             equipo: `${deviceTag} (${state.userName})`
           })
         });
-        toast(`Fase global cambiada a ${nuevaFase.toUpperCase()}.`, 'success');
+        toast(`Fase global cambiada a ${nuevaFase.toUpperCase()} (ubicación ${nuevaFase === 'libre' ? 'desbloqueada' : 'bloqueada'}).`, 'success');
       } catch (e) {}
     }
 
@@ -4065,6 +4466,11 @@
       }
 
       const idx = state.data.findIndex(x => normCode(x.stellar) === stellar);
+      if (idx >= 0) {
+        if (!confirm(`⚠️ El Codigo_Stellar "${stellar}" ya existe en DATA_MAESTRO (${state.data[idx].product}). ¿Deseas actualizar sus datos sin duplicarlo?`)) {
+          return;
+        }
+      }
       const item = { stellar, barcode, product, dept, group, subgroup };
       if (idx >= 0) state.data[idx] = item;
       else state.data.unshift(item);
@@ -4126,35 +4532,89 @@
       const list = state.sheets[editSkuContext.sheetName] || [];
       const row = list.find(r => r.id === editSkuContext.rowId);
       if (row) {
-        row.stellar = newStellar;
-        row.barcode = newBarcode;
-        row.product = newProduct;
-        row.dept = newDept;
-        row.group = newGroup;
-        row.subgroup = newSubgroup;
-        row.estado = 'Sincronizado';
+        const oldSt = normCode(row.stellar);
+        const oldBc = row.barcode;
+        const dupRow = list.find(r => r.id !== row.id && normCode(r.stellar) === newStellar);
 
-        enqueueAntiDuplicateEvent({
-          hoja_conteo: editSkuContext.sheetName,
-          grupo_num: Number(editSkuContext.sheetName[1]) || 1,
-          conteo_num: Number(editSkuContext.sheetName.slice(-1)) || 1,
-          codigo_barra: newBarcode,
-          codigo_stellar: newStellar,
-          producto: newProduct,
-          dep: newDept,
-          grupo: newGroup,
-          subgrupo: newSubgroup,
-          ubicacion: 'almacen',
-          cantidad: 0,
-          modo: 'set',
-          valores: {
-            almacen: numVal(row.almacen),
-            bodega: numVal(row.bodega),
-            piso_venta: numVal(row.piso),
-            merma: numVal(row.merma)
-          },
-          estado: 'Sincronizado'
-        });
+        if (dupRow) {
+          dupRow.almacen = round4(numVal(dupRow.almacen) + numVal(row.almacen));
+          dupRow.bodega = round4(numVal(dupRow.bodega) + numVal(row.bodega));
+          dupRow.piso = round4(numVal(dupRow.piso) + numVal(row.piso));
+          dupRow.merma = round4(numVal(dupRow.merma) + numVal(row.merma));
+          dupRow.barcode = newBarcode;
+          dupRow.product = newProduct;
+          dupRow.dept = newDept;
+          dupRow.group = newGroup;
+          dupRow.subgroup = newSubgroup;
+          dupRow.estado = 'Sincronizado';
+
+          state.sheets[editSkuContext.sheetName] = list.filter(r => r.id !== row.id);
+          activeHighlightedRowId = dupRow.id;
+
+          removeSkuFromLocalQueue(editSkuContext.sheetName, oldSt, oldBc);
+          registerLocalTombstone(editSkuContext.sheetName, oldSt, oldBc, Date.now());
+          sendImmediateCloudAction({
+            action: 'delete_row',
+            hoja_conteo: editSkuContext.sheetName,
+            codigo_stellar: oldSt,
+            codigo_barra: normCloudBarcode(oldBc) || '-',
+            producto: row.product || '',
+            deleted_at: Date.now(),
+            equipo: `${deviceTag} (${state.userName})`
+          });
+
+          enqueueAntiDuplicateEvent({
+            hoja_conteo: editSkuContext.sheetName,
+            grupo_num: Number(editSkuContext.sheetName[1]) || 1,
+            conteo_num: Number(editSkuContext.sheetName.slice(-1)) || 1,
+            codigo_barra: newBarcode,
+            codigo_stellar: newStellar,
+            producto: newProduct,
+            dep: newDept,
+            grupo: newGroup,
+            subgrupo: newSubgroup,
+            ubicacion: 'almacen',
+            cantidad: 0,
+            modo: 'set',
+            valores: {
+              almacen: numVal(dupRow.almacen),
+              bodega: numVal(dupRow.bodega),
+              piso_venta: numVal(dupRow.piso),
+              merma: numVal(dupRow.merma)
+            },
+            estado: 'Sincronizado'
+          });
+        } else {
+          row.stellar = newStellar;
+          row.barcode = newBarcode;
+          row.product = newProduct;
+          row.dept = newDept;
+          row.group = newGroup;
+          row.subgroup = newSubgroup;
+          row.estado = 'Sincronizado';
+
+          enqueueAntiDuplicateEvent({
+            hoja_conteo: editSkuContext.sheetName,
+            grupo_num: Number(editSkuContext.sheetName[1]) || 1,
+            conteo_num: Number(editSkuContext.sheetName.slice(-1)) || 1,
+            codigo_barra: newBarcode,
+            codigo_stellar: newStellar,
+            producto: newProduct,
+            dep: newDept,
+            grupo: newGroup,
+            subgrupo: newSubgroup,
+            ubicacion: 'almacen',
+            cantidad: 0,
+            modo: 'set',
+            valores: {
+              almacen: numVal(row.almacen),
+              bodega: numVal(row.bodega),
+              piso_venta: numVal(row.piso),
+              merma: numVal(row.merma)
+            },
+            estado: 'Sincronizado'
+          });
+        }
       }
 
       if (propagate) {
@@ -4284,26 +4744,80 @@
         const list = getActiveSheetList();
         let added = 0;
 
+        let idxBc = 0, idxSt = -1, idxPr = -1, idxAlm = 3, idxBod = 4, idxPiso = 5, idxMer = 6;
+        if (hasHeader) {
+          const fBc = r0.findIndex(h => h.includes('barra'));
+          const fSt = r0.findIndex(h => h.includes('stellar'));
+          const fPr = r0.findIndex(h => h.includes('prod') || h.includes('desc'));
+          const fAlm = r0.findIndex(h => h.includes('alm'));
+          const fBod = r0.findIndex(h => h.includes('bod'));
+          const fPiso = r0.findIndex(h => h.includes('piso'));
+          const fMer = r0.findIndex(h => h.includes('merma'));
+          if (fBc >= 0) idxBc = fBc;
+          if (fSt >= 0) idxSt = fSt;
+          if (fPr >= 0) idxPr = fPr;
+          if (fAlm >= 0) idxAlm = fAlm;
+          if (fBod >= 0) idxBod = fBod;
+          if (fPiso >= 0) idxPiso = fPiso;
+          if (fMer >= 0) idxMer = fMer;
+        }
+
         for (let i = startIdx; i < matrix.length; i++) {
           const r = matrix[i];
           if (!r || r.every(c => !String(c || '').trim())) continue;
-          const code = normCode(r[0]);
-          const master = lookupMaster(code);
-          const rowObj = {
-            id: uid(),
-            stellar: master ? normCode(master.stellar) : code,
-            barcode: master ? (master.barcode || '-') : code,
-            product: master ? master.product : `PROVISIONAL [${code}]`,
-            dept: master ? master.dept : 'PROVISIONAL',
-            group: master ? master.group : `G${state.activeGroup}`,
-            subgroup: master ? master.subgroup : '',
-            almacen: r.length >= 4 ? numVal(r[3]) : 0,
-            bodega: r.length >= 5 ? numVal(r[4]) : 0,
-            piso: r.length === 2 ? numVal(r[1]) : (r.length >= 6 ? numVal(r[5]) : 0),
-            merma: r.length >= 7 ? numVal(r[6]) : 0,
-            estado: master ? 'Sincronizado' : 'Provisional'
-          };
-          list.push(rowObj);
+          const rawBc = idxBc >= 0 && idxBc < r.length ? normCode(r[idxBc]) : '';
+          const rawSt = idxSt >= 0 && idxSt < r.length ? normCode(r[idxSt]) : '';
+          const code = rawSt || rawBc;
+          if (!code) continue;
+
+          const master = lookupMaster(rawSt) || lookupMaster(rawBc);
+          const resolvedStellar = master ? normCode(master.stellar) : (rawSt || '');
+          const resolvedBarcode = master ? (master.barcode || rawBc || '-') : (rawBc || code);
+          const almVal = idxAlm >= 0 && idxAlm < r.length ? numVal(r[idxAlm]) : 0;
+          const bodVal = idxBod >= 0 && idxBod < r.length ? numVal(r[idxBod]) : 0;
+          const pisoVal = (!hasHeader && r.length === 2)
+            ? numVal(r[1])
+            : (idxPiso >= 0 && idxPiso < r.length ? numVal(r[idxPiso]) : 0);
+          const merVal = idxMer >= 0 && idxMer < r.length ? numVal(r[idxMer]) : 0;
+
+          // Evitar SKU repetido: si ya existe en la hoja actual, actualizar/acumular sobre esa fila
+          let rowObj = list.find(x =>
+            (resolvedStellar && normCode(x.stellar) === resolvedStellar) ||
+            (!resolvedStellar && resolvedBarcode && resolvedBarcode !== '-' && normCloudBarcode(x.barcode) === normCloudBarcode(resolvedBarcode))
+          );
+
+          if (rowObj) {
+            rowObj.almacen = round4(numVal(rowObj.almacen) + almVal);
+            rowObj.bodega = round4(numVal(rowObj.bodega) + bodVal);
+            rowObj.piso = round4(numVal(rowObj.piso) + pisoVal);
+            rowObj.merma = round4(numVal(rowObj.merma) + merVal);
+            if (master) {
+              rowObj.stellar = resolvedStellar;
+              rowObj.barcode = resolvedBarcode;
+              rowObj.product = master.product || rowObj.product;
+              rowObj.dept = master.dept || rowObj.dept;
+              rowObj.group = master.group || rowObj.group;
+              rowObj.subgroup = master.subgroup || rowObj.subgroup;
+              rowObj.estado = 'Sincronizado';
+            }
+          } else {
+            rowObj = {
+              id: uid(),
+              stellar: resolvedStellar,
+              barcode: resolvedBarcode,
+              product: master ? master.product : ((idxPr >= 0 && r[idxPr]) ? String(r[idxPr]).trim() : `PROVISIONAL [${code}]`),
+              dept: master ? master.dept : 'PROVISIONAL',
+              group: master ? master.group : `G${state.activeGroup}`,
+              subgroup: master ? master.subgroup : '',
+              almacen: almVal,
+              bodega: bodVal,
+              piso: pisoVal,
+              merma: merVal,
+              estado: master ? 'Sincronizado' : 'Provisional'
+            };
+            list.push(rowObj);
+          }
+
           enqueueAntiDuplicateEvent({
             hoja_conteo: sheetName,
             grupo_num: state.activeGroup,
@@ -4327,9 +4841,10 @@
           });
           added++;
         }
+        deduplicateSheetRows(sheetName);
         saveStateNow();
         renderActiveSheetTable();
-        toast(`Se agregaron ${added} filas a ${sheetName}.`, 'success');
+        toast(`Se procesaron ${added} filas sin duplicados en ${sheetName}.`, 'success');
       }
     }
 
@@ -4390,9 +4905,9 @@
       const { rows } = build4GroupConsolidatedModel();
 
       const consAoa = [
-        ['Codigo de Barra', 'Producto', 'Codigo_Stellar', 'Dep.', 'Grupo', 'G1_C1', 'G1_C2', 'G2_C1', 'G2_C2', 'G3_C1', 'G3_C2', 'G4_C1', 'G4_C2', 'Total_C1', 'Total_C2', 'Diferencia', 'Total_Definitivo', 'Estado'],
+        ['Codigo_Barra', 'Codigo_Stellar', 'Producto', 'Dep', 'Grupo', 'G1_C1', 'G1_C2', 'G2_C1', 'G2_C2', 'G3_C1', 'G3_C2', 'G4_C1', 'G4_C2', 'Total_C1', 'Total_C2', 'Diferencia', 'Total_Definitivo', 'Estado'],
         ...rows.map(r => [
-          r.barcode, r.product, r.stellar, r.dept, r.group,
+          r.barcode, r.stellar, r.product, r.dept, r.group,
           r.gMatrix[1].c1, r.gMatrix[1].c2,
           r.gMatrix[2].c1, r.gMatrix[2].c2,
           r.gMatrix[3].c1, r.gMatrix[3].c2,
@@ -4406,15 +4921,33 @@
       for (const sName of ALL_GROUP_SHEETS) {
         const list = state.sheets[sName] || [];
         const aoa = [
-          ['Codigo_Barra', 'Codigo_Stellar', 'Producto', 'Dep', 'Grupo', 'Almacen', 'Bodega', 'Piso_Venta', 'Merma', 'Total', 'Estado'],
+          ['Codigo_Barra', 'Codigo_Stellar', 'Producto', 'Dep', 'Grupo', 'Subgrupo', 'Almacen', 'Bodega', 'Piso_Venta', 'Merma', 'Total', 'Estado'],
           ...list.map(r => [
-            r.barcode, r.stellar, r.product, r.dept, r.group,
+            r.barcode, r.stellar, r.product, r.dept, r.group, r.subgroup || '',
             numVal(r.almacen), numVal(r.bodega), numVal(r.piso), numVal(r.merma),
-            +(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma)).toFixed(4),
+            round4(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma)),
             r.estado || 'Sincronizado'
           ])
         ];
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sName);
+      }
+
+      const c3Aoa = [
+        ['Codigo_Stellar', 'Codigo_Barra', 'Producto', 'Almacen', 'Bodega', 'Piso_Venta', 'Merma', 'Total'],
+        ...rows.filter(r => r.stellar && state.conteo3[r.stellar]).map(r => {
+          const c3 = state.conteo3[r.stellar] || {};
+          const totC3 = round4((Number(c3.almacen) || 0) + (Number(c3.bodega) || 0) + (Number(c3.piso) || 0) + (Number(c3.merma) || 0));
+          return [r.stellar, r.barcode, r.product, c3.almacen ?? '', c3.bodega ?? '', c3.piso ?? '', c3.merma ?? '', totC3];
+        })
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(c3Aoa), 'Conteo_3_Auditoria');
+
+      if (state.data.length > 0) {
+        const dataAoa = [
+          ['Codigo_Stellar', 'Codigo_Barra', 'Producto', 'Departamento', 'Grupo', 'Sub_Grupo'],
+          ...state.data.map(d => [d.stellar, d.barcode, d.product, d.dept, d.group, d.subgroup])
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dataAoa), 'DATA_MAESTRO');
       }
 
       const outName = `Inventario_4Grupos_${(state.sweepName || 'Stellar').replace(/\s+/g, '_')}.xlsx`;
@@ -4516,6 +5049,7 @@
       let camRafId = null;
       let camZxingReader = null;
       let camDetecting = false;
+      let camOpenSeq = 0;
 
       function setCamStatus(msg, isErr) {
         const el = document.getElementById('phoneCameraStatus');
@@ -4525,6 +5059,7 @@
       }
 
       function stopCamera() {
+        camOpenSeq++;
         camDetecting = false;
         if (camRafId) {
           cancelAnimationFrame(camRafId);
@@ -4534,17 +5069,32 @@
           try { camZxingReader.reset(); } catch (e) {}
         }
         if (camStream) {
-          try { camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+          try {
+            camStream.getTracks().forEach(t => {
+              try { t.stop(); } catch (e) {}
+            });
+          } catch (e) {}
           camStream = null;
         }
         const vid = document.getElementById('phoneCameraVideo');
-        if (vid) vid.srcObject = null;
+        if (vid) {
+          try {
+            if (vid.srcObject && typeof vid.srcObject.getTracks === 'function') {
+              vid.srcObject.getTracks().forEach(t => {
+                try { t.stop(); } catch (e) {}
+              });
+            }
+          } catch (e) {}
+          try { vid.pause(); } catch (e) {}
+          vid.srcObject = null;
+          vid.removeAttribute('src');
+        }
       }
 
       window.closePhoneCameraScanner = function() {
         stopCamera();
         document.getElementById('phoneCameraModal')?.classList.remove('open');
-        document.getElementById('scannerInputMain')?.focus();
+        focusScannerInput(false);
       };
 
       function handleScannedCameraBarcode(codeText) {
@@ -4615,6 +5165,7 @@
 
       async function startCamera() {
         stopCamera();
+        const seq = ++camOpenSeq;
         const videoEl = document.getElementById('phoneCameraVideo');
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           setCamStatus('Requiere HTTPS o localhost para abrir la cámara.', true);
@@ -4622,10 +5173,16 @@
         }
         setCamStatus('Abriendo cámara...');
         try {
-          camStream = await navigator.mediaDevices.getUserMedia({
+          const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: camFacingMode } },
             audio: false
           });
+          // Si el usuario cerró el modal mientras la cámara iniciaba, liberar tracks inmediatamente
+          if (seq !== camOpenSeq || !document.getElementById('phoneCameraModal')?.classList.contains('open')) {
+            stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+            return;
+          }
+          camStream = stream;
           if (videoEl) {
             videoEl.srcObject = camStream;
             await videoEl.play().catch(() => {});
@@ -4636,6 +5193,13 @@
           setCamStatus('No se pudo abrir la cámara. Verifica permisos en el navegador.', true);
         }
       }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && document.getElementById('phoneCameraModal')?.classList.contains('open')) {
+          closePhoneCameraScanner();
+        }
+      });
+      window.addEventListener('pagehide', stopCamera);
 
       window.switchPhoneCameraFacing = function() {
         camFacingMode = camFacingMode === 'environment' ? 'user' : 'environment';
