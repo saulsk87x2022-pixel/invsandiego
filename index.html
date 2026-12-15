@@ -493,7 +493,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* DROPDOWN BUSCADOR VIVO EN CONTEO (COMPACTO 2 LÍNEAS SIN CORTES) */
+    /* DROPDOWN BUSCADOR VIVO EN CONTEO */
     .live-search-dropdown {
       position: absolute;
       left: 10px;
@@ -572,7 +572,8 @@
       font-size: 10.5px;
       font-weight: 600;
     }
-/* KPI GRID */
+
+    /* KPI GRID */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -780,11 +781,11 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(15, 23, 42, 0.72);
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 100;
+      z-index: 350;
       padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
@@ -797,7 +798,7 @@
       max-height: 92vh;
       overflow-y: auto;
       padding: 18px;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35);
     }
 
     /* CARGA STELLAR SPLIT */
@@ -828,7 +829,7 @@
       position: fixed;
       bottom: 18px;
       right: 18px;
-      z-index: 200;
+      z-index: 400;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -1027,9 +1028,6 @@
       font-weight: 700;
     }
 
-    /* =========================================================================
-       SESIÓN FIJADA POR CONTADOR + MODO COORDINADOR OCULTO TRAS CLAVE MAESTRA
-       ========================================================================= */
     body.role-counter .coord-only {
       display: none !important;
     }
@@ -1136,7 +1134,6 @@
       color: var(--text-muted);
     }
 
-    /* BARRA SUPERIOR DE SESIÓN FIJADA (SOLO LECTURA) */
     .locked-session-bar {
       background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%);
       color: #f8fafc;
@@ -1188,7 +1185,6 @@
       gap: 6px;
     }
 
-    /* DOBLE CAJÓN DE BÚSQUEDA INDEPENDIENTE */
     .dual-search-grid {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
@@ -1228,7 +1224,6 @@
       box-shadow: 0 0 0 3px var(--success-soft);
     }
 
-    /* BOTÓN DE DICTADO DE VOZ NATIVO EN ESPAÑOL */
     .btn-voice {
       background: #0f766e;
       border-color: #0f766e;
@@ -2140,7 +2135,7 @@
     </div>
   </div>
 
-  <!-- MODAL ESCÁNER DE CÓDIGO DE BARRAS CON CÁMARA DE TELÉFONO (SIN OCR; BÚSQUEDA POR VOZ EN CAJÓN 1) -->
+  <!-- MODAL ESCÁNER DE CÓDIGO DE BARRAS CON CÁMARA DE TELÉFONO -->
   <div class="modal-backdrop" id="phoneCameraModal" onclick="if(event.target===this){ closePhoneCameraScanner(); }" onkeydown="if(event.key==='Escape'){ event.preventDefault(); closePhoneCameraScanner(); }">
     <div class="modal" style="max-width:460px;">
       <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
@@ -2196,16 +2191,16 @@
     let state = {
       sweepName: 'SAN DIEGO',
       userName: 'Analista de Inventario',
-      globalPhase: 'almacen', // 'almacen' | 'bodega' | 'piso_venta' | 'libre'
-      activeGroup: 1,       // 1..4
-      activeConteo: 1,      // 1..2
+      globalPhase: 'almacen',
+      activeGroup: 1,
+      activeConteo: 1,
       scanAutoPlusOne: false,
       soundEnabled: true,
       dark: false,
       deviceUiMode: 'phone',
-      data: [],             // { stellar, barcode, product, dept, group, subgroup }
-      sheets: createEmptySheetsMap(), // { G1_Conteo_1: [...], ... }
-      conteo3: {},          // { [stellar]: { almacen: null|num, bodega: null|num, piso: null|num, merma: null|num } }
+      data: [],
+      sheets: createEmptySheetsMap(),
+      conteo3: {},
       bitacora: []
     };
 
@@ -2311,11 +2306,9 @@
       return changed;
     }
 
-    // Índices O(1) para catálogo DATA_MAESTRO
     let dataMapByStellar = new Map();
     let dataMapByBarcode = new Map();
 
-    // Paginación
     let dataPage = 1;
     const DATA_PAGE_SIZE = 100;
     let activePage = 1;
@@ -2422,22 +2415,16 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/"/g, '&quot;');
     }
 
     function escapeJsAttr(str) {
-      const jsEsc = String(str ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '\\"')
-        .replace(/\r/g, '\\r')
-        .replace(/\n/g, '\\n')
-        .replace(/\u2028/g, '\\u2028')
-        .replace(/\u2029/g, '\\u2029')
-        .replace(/</g, '\\x3c')
-        .replace(/>/g, '\\x3e');
-      return jsEsc.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      return String(str ?? '')
+        .replace(/\/g, '\\')
+        .replace(/'/g, "\'")
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
 
     function getDefaultTxtFilename() {
@@ -2461,9 +2448,6 @@
       setTimeout(() => { el.remove(); }, 2800);
     }
 
-    /* =========================================================================
-       WEB AUDIO API — SONIDO CORTO EN TELÉFONO SIN ARCHIVOS EXTERNOS
-       ========================================================================= */
     let sharedAudioCtx = null;
 
     function getAudioContext() {
@@ -2485,7 +2469,6 @@
         const now = ctx.currentTime;
 
         if (kind === 'ok') {
-          // Pitido corto agudo de confirmación (SKU registrado en DATA_MAESTRO)
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
@@ -2501,7 +2484,6 @@
           osc.start(now);
           osc.stop(now + 0.14);
         } else {
-          // Tono distinto grave doble (Código provisional no encontrado en DATA_MAESTRO)
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'triangle';
@@ -2555,9 +2537,6 @@
       }
     }
 
-    /* =========================================================================
-       PERSISTENCIA LOCAL (INDEXEDDB + LOCALSTORAGE)
-       ========================================================================= */
     function openAppIDB() {
       return new Promise((resolve, reject) => {
         try {
@@ -2712,9 +2691,6 @@
       }, 80);
     }
 
-    /* =========================================================================
-       ÍNDICES O(1) EN DATA_MAESTRO
-       ========================================================================= */
     function rebuildDataIndexes() {
       dataMapByStellar.clear();
       dataMapByBarcode.clear();
@@ -2748,9 +2724,6 @@
         || null;
     }
 
-    /* =========================================================================
-       SELECTOR DE 4 GRUPOS INDEPENDIENTES + DOBLE CONTEO
-       ========================================================================= */
     function selectWorkGroup(groupNum) {
       if (!sessionState.isCoordinator) {
         toast('Tu grupo está fijado en la sesión actual. Usa Salir (con 0 pendientes) para cambiar.', 'warn');
@@ -2797,12 +2770,8 @@
 
       const c1Pill = document.getElementById('cntPill-1');
       const c2Pill = document.getElementById('cntPill-2');
-      if (c1Pill) {
-        c1Pill.classList.toggle('active-c1', c === 1);
-      }
-      if (c2Pill) {
-        c2Pill.classList.toggle('active-c2', c === 2);
-      }
+      if (c1Pill) c1Pill.classList.toggle('active-c1', c === 1);
+      if (c2Pill) c2Pill.classList.toggle('active-c2', c === 2);
 
       const tag = document.getElementById('activeSheetTag');
       if (tag) tag.textContent = `Hoja: ${sheetName}`;
@@ -2838,9 +2807,6 @@
       }
     }
 
-    /* =========================================================================
-       ESCANEO EN VIVO + AVISO VISUAL INSTANTÁNEO + SONIDO WEB AUDIO API
-       ========================================================================= */
     function hideScanBanner() {
       const el = document.getElementById('scanFeedbackBanner');
       if (el) el.classList.remove('show', 'ok', 'provisional');
@@ -2900,7 +2866,6 @@
     }
 
     function renderScannerDropdown() {
-      // CAJÓN 1 (EXCLUSIVO CATÁLOGO MAESTRO COMPLETO): búsqueda por palabras sueltas, sin distinción de mayúsculas/tildes
       const input = document.getElementById('scannerInputMain');
       const drop = document.getElementById('scannerDropMain');
       const rawQ = (input?.value || '').trim();
@@ -2986,9 +2951,6 @@
       drop.classList.add('open');
     }
 
-    /* =========================================================================
-       CAJÓN 2 (INDEPENDIENTE): BUSCADOR EXCLUSIVO DEL BARRIDO ACTUAL (GRUPO + CONTEO)
-       ========================================================================= */
     let sweepDropTimer = null;
 
     function clearSweepSearchBox() {
@@ -3109,9 +3071,6 @@
       });
     }
 
-    /* =========================================================================
-       DICTADO DE VOZ NATIVO EN ESPAÑOL (REEMPLAZO DE OCR) -> DIRECTO AL CAJÓN 1
-       ========================================================================= */
     let speechRec = null;
     let isVoiceListening = false;
 
@@ -3250,7 +3209,6 @@
         const rawCode = normCode(document.getElementById('scannerInputMain')?.value);
         if (!rawCode) return;
 
-        // 1) Coincidencia exacta por código de barra o Stellar
         const masterExact = lookupMaster(rawCode);
         const activeList = getActiveSheetList();
         const existingInSheet = activeList.find(r =>
@@ -3263,7 +3221,6 @@
           return;
         }
 
-        // 2) Si escribió texto parcial y hay un elemento resaltado en el dropdown
         if (items.length > 0) {
           const activeIdx = items.findIndex(el => el.classList.contains('active'));
           const chosen = items[activeIdx >= 0 ? activeIdx : 0];
@@ -3273,7 +3230,6 @@
           }
         }
 
-        // 3) No está en DATA_MAESTRO ni en la lista -> guardar como Provisional
         processScannerSubmit(rawCode);
       }
     }
@@ -3311,7 +3267,6 @@
         return;
       }
 
-      // Guard anti doble-disparo rápido del lector/teclado (< 250ms)
       const nowTs = Date.now();
       const scanSig = `${getActiveSheetName()}|${rawCode}|${forcedRowId || ''}`;
       if (lastScanGuard.sig === scanSig && (nowTs - lastScanGuard.ts) < 250) {
@@ -3358,7 +3313,6 @@
             estado: 'Sincronizado'
           };
         } else {
-          // Código no figura en DATA_MAESTRO -> guardar como Provisional en 0
           rowObj = {
             id: uid(),
             stellar: '',
@@ -3385,14 +3339,12 @@
         rowObj.estado = 'Sincronizado';
       }
 
-      // Sonido Web Audio API instantáneo
       playScanBeep(isRegistered ? 'ok' : 'provisional');
 
       if (input) input.value = '';
       activeHighlightedRowId = rowObj.id;
 
       if (state.scanAutoPlusOne) {
-        // Solo si el usuario activó explícitamente "+1 Auto"
         rowObj._awaitingQty = false;
         rowObj._localTouchedAt = Date.now();
         rowObj[targetLoc] = +(numVal(rowObj[targetLoc]) + 1).toFixed(4);
@@ -3420,14 +3372,12 @@
         renderActiveSheetTable();
         input?.focus();
       } else {
-        // MODO POR DEFECTO: NO marca nada automáticamente; bloquea la fila contra el refresco de 5s hasta que se ingrese la cantidad
         rowObj._awaitingQty = true;
         rowObj._localTouchedAt = Date.now();
         const groupAccum = +(numVal(rowObj.almacen) + numVal(rowObj.bodega) + numVal(rowObj.piso) + numVal(rowObj.merma)).toFixed(4);
         const locLabel = getLocationDisplayName(targetLoc);
         const currentLocVal = numVal(rowObj[targetLoc]);
 
-        // Si había un filtro activo en la tabla que oculta esta fila, limpiarlo para garantizar visibilidad
         const selDept = document.getElementById('filterDeptActive');
         const txtFilter = document.getElementById('filterTextActive');
         if (selDept && selDept.value && String(rowObj.dept || '').trim() !== selDept.value) {
@@ -3437,7 +3387,6 @@
           txtFilter.value = '';
         }
 
-        // Calcular la página exacta donde está el SKU
         const rowIndex = activeList.findIndex(r => r.id === rowObj.id);
         activePage = rowIndex >= 0 ? (Math.floor(rowIndex / ACTIVE_PAGE_SIZE) + 1) : 1;
 
@@ -3463,9 +3412,6 @@
       }
     }
 
-    /* =========================================================================
-       TABLA DEL GRUPO Y CONTEO ACTIVO
-       ========================================================================= */
     function scheduleActiveTableRender() {
       clearTimeout(activeRenderTimer);
       activeRenderTimer = setTimeout(() => {
@@ -3483,7 +3429,6 @@
       const selGroup = document.getElementById('filterGroupActive');
       const q = (document.getElementById('filterTextActive')?.value || '').trim().toLowerCase();
 
-      // Actualizar filtro departamentos de la hoja activa
       if (selDept) {
         const prevD = selDept.value;
         const depts = Array.from(new Set(list.map(r => String(r.dept || '').trim()).filter(Boolean))).sort();
@@ -3494,7 +3439,6 @@
 
       const fDept = selDept?.value || '';
 
-      // Actualizar filtro grupos (filtrado por departamento si hay uno seleccionado)
       if (selGroup) {
         const prevG = selGroup.value;
         const baseForGroups = fDept ? list.filter(r => String(r.dept || '').trim() === fDept) : list;
@@ -3607,13 +3551,11 @@
       const base = row ? numVal(row[locKey]) : 0;
       inputEl.dataset.baseVal = String(base);
       inputEl.dataset.committing = 'false';
-      // Muestra el acumulado actual como marca de agua y vacía la caja para evitar concatenación de dígitos (ej. 81 + 3 = 813)
       inputEl.placeholder = base > 0 ? String(base) : '0';
       inputEl.value = '';
     }
 
     function onQtyBlur(event, inputEl, rowId, locKey) {
-      // Si el usuario tocó "Listo/✓" en teclado móvil (sin otro control destino), devolver foco al escáner
       const nextEl = event?.relatedTarget || null;
       const clickedAnotherControl = nextEl && (
         nextEl.matches?.('input, select, textarea, button, a') ||
@@ -3642,7 +3584,6 @@
     }
 
     function commitQtyEdit(inputEl, rowId, locKey, returnToScanner) {
-      // Candado anti doble-disparo (Enter + onblur)
       if (inputEl.dataset.committing === 'true') return;
       inputEl.dataset.committing = 'true';
 
@@ -3657,12 +3598,9 @@
       const raw = inputEl.value.trim();
       inputEl.placeholder = '0';
 
-      // Si no escribió nada, conserva el valor acumulado sin modificar ni enviar nada
       if (raw === '') {
         inputEl.value = base === 0 ? '' : String(base);
-        if (returnToScanner) {
-          focusScannerInput(false);
-        }
+        if (returnToScanner) focusScannerInput(false);
         return;
       }
 
@@ -3673,7 +3611,6 @@
         return;
       }
 
-      // Siempre suma algebraicamente: si entra 5 suma +5; si entra -3 resta -3 (nunca por debajo de 0)
       const delta = round4(entered);
       const nextVal = Math.max(0, round4(base + delta));
       const actualDelta = round4(nextVal - base);
@@ -3849,9 +3786,6 @@
       toast(`${sheetName} vaciada`, 'warn');
     }
 
-    /* =========================================================================
-       MODAL EDITAR / HOMOLOGAR SKU
-       ========================================================================= */
     function openEditSkuModal(sheetName, rowId) {
       const list = state.sheets[sheetName] || [];
       const row = list.find(r => r.id === rowId);
@@ -3940,9 +3874,6 @@
       toast('SKU actualizado y sincronizado', 'success');
     }
 
-    /* =========================================================================
-       CONSOLIDADO DE LOS 4 GRUPOS (G1..G4 • CONTEO 1 Y CONTEO 2)
-       ========================================================================= */
     function buildConsolidatedModel() {
       const map = new Map();
 
@@ -4221,9 +4152,6 @@
       }
     }
 
-    /* =========================================================================
-       CONSOLIDADO TOTAL — AUDITORÍA POR GRUPO Y CONTEO 3
-       ========================================================================= */
     function getGroupLocationStatsForSku(r, groupNum, locKey) {
       const gObj = r.gLocs && r.gLocs[groupNum];
       if (!gObj) return { c1: 0, c2: 0, diff: 0, isDiff: false };
@@ -4281,7 +4209,6 @@
       if (thPiso) thPiso.textContent = `Piso Vta ${grpSuffix}`;
       if (thMerma) thMerma.textContent = `Merma ${grpSuffix}`;
 
-      // Calcular resumen de diferencias por grupo (G1..G4) y total general
       const groupCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
       for (const r of allRows) {
         for (let g = 1; g <= 4; g++) {
@@ -4304,7 +4231,6 @@
         summaryBar.innerHTML = chips.join('');
       }
 
-      // Evaluar cada fila según el grupo seleccionado (ALL o G1..G4)
       const enriched = allRows.map(r => {
         if (selectedGroup === 'ALL') {
           const activeGroups = [];
@@ -4424,7 +4350,6 @@
           ? `<span class="badge badge-danger">Pendiente</span>`
           : `<strong style="color:var(--success);">${fmtNum(r.finalQty)}</strong>`;
 
-        // Etiquetas de origen por grupo (ej: G2: Alm. 5/8 (+3), Piso 2/0 (-2))
         let groupOriginHtml = '';
         if (item.activeGroups && item.activeGroups.length > 0) {
           groupOriginHtml = `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">` +
@@ -4493,10 +4418,6 @@
       toast(`Conteo 3 (${locKey}) guardado en ${st}`, 'success');
     }
 
-    /* =========================================================================
-       EXPORTACIÓN .TXT PARA STELLAR — FORMATO EXACTO: CODIGO;CANTIDAD (
-)
-       ========================================================================= */
     function formatTxtQty(qty, decMode) {
       const n = Number(qty) || 0;
       if (decMode === 'INT') return String(Math.round(n));
@@ -4867,9 +4788,6 @@
       });
     }
 
-    /* =========================================================================
-       PESTAÑA DATA (MAESTRO) + IMPORTACIÓN + PEGADO
-       ========================================================================= */
     function toggleDataTabVisibility(forceState = null) {
       if (!sessionState.isCoordinator) {
         toast('Acción reservada para el Coordinador.', 'warn');
@@ -5129,8 +5047,7 @@
           let matrix = [];
           if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
             const text = String(e.target.result || '');
-            const lines = text.split(/
-?
+            const lines = text.split(/?
 /).filter(l => l.trim() !== '');
             const sep = lines[0]?.includes('	') ? '	' : (lines[0]?.includes(';') ? ';' : ',');
             matrix = lines.map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '').trim()));
@@ -5175,8 +5092,7 @@
     function processPasteData() {
       const raw = document.getElementById('pasteTextarea').value || '';
       const mode = document.getElementById('pasteMode').value || 'APPEND';
-      const lines = raw.split(/
-?
+      const lines = raw.split(/?
 /).filter(l => l.trim() !== '');
       if (lines.length === 0) {
         toast('No hay datos pegados', 'warn');
@@ -5222,9 +5138,6 @@
       closeModal('pasteModal');
     }
 
-    /* =========================================================================
-       BITÁCORA + CONTADORES + EXPORTACIÓN EXCEL / JSON
-       ========================================================================= */
     function addLocalLog(sheetName, eventType, eventId, rowObj, loc, qty, detail) {
       state.bitacora.unshift({
         id: uid(),
@@ -5308,9 +5221,16 @@
 
       const consRows = buildConsolidatedModel();
       document.getElementById('cnt-total').textContent = consRows.length;
-      const diffCount = consRows.filter(r => r.hasUnresolvedDiff).length;
-      document.getElementById('cnt-diff').textContent = `${diffCount} dif`;
+      const diffCnt = consRows.filter(r => r.hasUnresolvedDiff).length;
+      const cntDiffEl = document.getElementById('cnt-diff');
+      if (cntDiffEl) {
+        cntDiffEl.textContent = `${diffCnt} dif`;
+        cntDiffEl.style.background = diffCnt > 0 ? 'var(--danger)' : '';
+        cntDiffEl.style.color = diffCnt > 0 ? '#fff' : '';
+      }
+
       document.getElementById('cnt-bit').textContent = state.bitacora.length;
+      updateGroupSelectorVisuals();
       updateDataMaestroBanner();
     }
 
@@ -5320,49 +5240,38 @@
       const btnCfg = document.getElementById('btnBannerConfigCloud');
       if (!banner || !textEl) return;
 
+      const cfg = getCloudConfig();
       const count = state.data.length;
-      const hasUrl = Boolean(getCloudConfig().url);
+
       if (count > 0) {
         banner.style.display = 'none';
         return;
       }
 
       banner.style.display = 'flex';
-      if (hasUrl) {
+      if (cfg.url) {
         banner.className = 'alert alert-warn';
-        textEl.innerHTML = '⚠️ <strong>Catálogo DATA_MAESTRO no cargado en este equipo (0 SKUs):</strong> si buscas o escaneas antes de cargarlo, se marcará como Provisional.';
+        textEl.innerHTML = `📦 <strong>Catálogo DATA_MAESTRO no cargado en este equipo (0 SKUs).</strong> Pulsa <strong>Cargar Catálogo</strong> para traerlo desde Google Sheets.`;
         if (btnCfg) btnCfg.style.display = 'none';
       } else {
         banner.className = 'alert alert-danger';
-        textEl.innerHTML = '⚠️ <strong>Falta URL de Nube y DATA_MAESTRO (0 SKUs):</strong> configura la URL de Google Apps Script o carga el catálogo.';
+        textEl.innerHTML = `⚠️ <strong>Falta configurar la URL de Google Sheets en este equipo.</strong> Configúrala una sola vez y quedará guardada.`;
         if (btnCfg) btnCfg.style.display = 'inline-flex';
       }
     }
 
-    function exportBackupJSON() {
-      const payload = JSON.stringify(state, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `RESPALDO_${(state.sweepName || 'SAN_DIEGO').replace(/\s+/g, '_')}_4GRUPOS.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast('Respaldo JSON descargado', 'success');
-    }
-
     function exportFullExcel() {
       if (typeof XLSX === 'undefined') {
-        toast('Librería XLSX no cargada', 'warn');
+        toast('Librería XLSX no disponible sin conexión.', 'warn');
         return;
       }
       const wb = XLSX.utils.book_new();
       const consRows = buildConsolidatedModel().map(r => ({
-        Codigo_Stellar: r.stellar,
         Codigo_Barra: r.barcode,
+        Codigo_Stellar: r.stellar || 'PROVISIONAL',
         Producto: r.product,
+        Departamento: r.dept,
+        Grupo: r.group,
         G1_C1: r.g1_c1, G1_C2: r.g1_c2,
         G2_C1: r.g2_c1, G2_C2: r.g2_c2,
         G3_C1: r.g3_c1, G3_C2: r.g3_c2,
@@ -5370,316 +5279,238 @@
         Total_C1: r.totalC1,
         Total_C2: r.totalC2,
         Diferencia: r.diffTotal,
-        Total_Definitivo: r.finalQty ?? ''
+        Total_Definitivo: r.hasUnresolvedDiff ? 'PENDIENTE' : r.finalQty
       }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(consRows), 'Consolidado_4Grupos');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(consRows), 'Consolidado_4_Grupos');
 
-      for (const sName of ALL_GROUP_SHEETS) {
-        const sRows = (state.sheets[sName] || []).map(r => ({
-          Codigo_Stellar: r.stellar,
+      for (const s of ALL_GROUP_SHEETS) {
+        const rows = (state.sheets[s] || []).map(r => ({
           Codigo_Barra: r.barcode,
+          Codigo_Stellar: r.stellar,
           Producto: r.product,
-          Departamento: r.dept,
-          Grupo: r.group,
-          Almacen: numVal(r.almacen),
-          Bodega: numVal(r.bodega),
-          Piso_Venta: numVal(r.piso),
-          Merma: numVal(r.merma),
-          Total: +(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma)).toFixed(4),
+          Almacen: r.almacen,
+          Bodega: r.bodega,
+          Piso_Venta: r.piso,
+          Merma: r.merma,
+          Total: round4(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma)),
           Estado: r.estado
         }));
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sRows), sName);
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), s);
       }
 
-      XLSX.writeFile(wb, `INVENTARIO_${(state.sweepName || 'SAN_DIEGO').replace(/\s+/g, '_')}_4GRUPOS.xlsx`);
-      toast('Libro Excel exportado', 'success');
+      const fn = `Consolidado_San_Diego_4G_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fn);
+      toast(`Exportado ${fn}`, 'success');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_sandiego_4g_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function resetAllClean() {
-      if (!confirm('¿Vaciar TODAS las hojas (G1–G4 Conteo 1 y 2), Conteo 3, Bitácora y DATA_MAESTRO?')) return;
+      if (!confirm('¿Vaciar TODAS las hojas (G1..G4 C1/C2), Conteo 3, DATA_MAESTRO y Bitácora?')) return;
       state.data = [];
       state.sheets = createEmptySheetsMap();
       state.conteo3 = {};
       state.bitacora = [];
-      eventQueue = [];
-      c3ActionQueue = [];
-      cloudActionQueue = [];
-      ackedEventIds.clear();
-      deletedTombstones = {};
       activeHighlightedRowId = null;
       hideScanBanner();
       rebuildDataIndexes();
       saveStateNow(true);
-      persistEventQueue();
       renderAll();
-      toast('Todo vaciado limpio', 'warn');
+      toast('Todo limpiado', 'warn');
     }
 
-    /* =========================================================================
-       NAVEGACIÓN, MODALES Y TEMA
-       ========================================================================= */
     function switchTab(tabId) {
       if (!sessionState.isCoordinator && tabId !== 'tab-toma') {
-        toast('Las pestañas de consolidado, catálogo y carga .TXT pertenecen al Panel de Coordinador.', 'warn');
+        toast('Esta vista pertenece al Panel de Coordinador.', 'warn');
         tabId = 'tab-toma';
       }
-      if (tabId !== 'tab-toma') {
+      if (tabId !== 'tab-toma' && isVoiceListening) {
         stopVoiceDictationMain();
         setVoiceStatus('', false);
-        const scDrop = document.getElementById('scannerDropMain');
-        if (scDrop) { scDrop.classList.remove('open'); scDrop.innerHTML = ''; }
-        const swDrop = document.getElementById('sweepDropMain');
-        if (swDrop) { swDrop.classList.remove('open'); swDrop.innerHTML = ''; }
       }
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+
       if (tabId === 'tab-toma') {
         renderActiveSheetTable();
-        setTimeout(() => {
-          if (sessionState.active) focusScannerInput(false);
-        }, 40);
+        setTimeout(() => focusScannerInput(false), 60);
+      } else if (tabId === 'tab-consolidado') {
+        renderConsolidado4Grupos();
+      } else if (tabId === 'tab-consolidado-total') {
+        renderConsolidadoTotalC3();
+      } else if (tabId === 'tab-carga') {
+        renderCargaStellar();
+      } else if (tabId === 'tab-bitacora') {
+        renderBitacora();
+      } else if (tabId === 'tab-data') {
+        renderDataTable();
       }
-      if (tabId === 'tab-consolidado') renderConsolidado4Grupos();
-      if (tabId === 'tab-consolidado-total') renderConsolidadoTotalC3();
-      if (tabId === 'tab-carga') renderCargaStellar();
-      if (tabId === 'tab-bitacora') renderBitacora();
-      if (tabId === 'tab-data') renderDataTable();
     }
 
-    function setDeviceInterfaceMode(mode, persist = true) {
-      const cleanMode = mode === 'pc' ? 'pc' : 'phone';
-      state.deviceUiMode = cleanMode;
-      document.body.classList.toggle('ui-phone', cleanMode === 'phone');
-      document.body.classList.toggle('ui-pc', cleanMode === 'pc');
+    function setDeviceInterfaceMode(mode, shouldSave = true) {
+      const normalized = mode === 'pc' ? 'pc' : 'phone';
+      state.deviceUiMode = normalized;
+      document.body.classList.toggle('ui-phone', normalized === 'phone');
+      document.body.classList.toggle('ui-pc', normalized === 'pc');
 
       const btnPhone = document.getElementById('btnModePhone');
       const btnPc = document.getElementById('btnModePc');
-      if (btnPhone) btnPhone.classList.toggle('active', cleanMode === 'phone');
-      if (btnPc) btnPc.classList.toggle('active', cleanMode === 'pc');
+      if (btnPhone) btnPhone.classList.toggle('active', normalized === 'phone');
+      if (btnPc) btnPc.classList.toggle('active', normalized === 'pc');
 
-      if (persist) {
-        saveStateNow();
-        toast(cleanMode === 'phone' ? 'Vista adaptada a Teléfono' : 'Vista adaptada a PC', 'info');
-      }
-    }
-
-    function closeModal(id) {
-      document.getElementById(id)?.classList.remove('open');
-      if (id === 'phoneCameraModal') {
-        stopPhoneCameraStream();
-      }
-      if (sessionState.active && !document.querySelector('.modal-backdrop.open')) {
-        setTimeout(() => focusScannerInput(false), 60);
-      }
+      if (shouldSave) scheduleSaveState();
     }
 
     function toggleDarkMode() {
       state.dark = !state.dark;
       document.body.classList.toggle('dark', state.dark);
-      saveStateNow();
+      scheduleSaveState();
     }
 
-    function onGlobalPhaseChange() {
-      const phase = document.getElementById('cfgGlobalPhase')?.value || 'almacen';
-      state.globalPhase = phase;
-      applyGlobalPhaseToLocation(phase, true);
-      saveStateNow();
-    }
-
-    function applyGlobalPhaseToLocation(phase, notify = false) {
-      const selLoc = document.getElementById('scanTargetLocMain');
-      const badge = document.getElementById('scanLocLockBadge');
-      if (!selLoc) return;
-
-      const phaseMap = {
-        almacen: { loc: 'almacen', label: '🏭 Fase Almacén', locked: true },
-        bodega: { loc: 'bodega', label: '📦 Fase Bodega', locked: true },
-        piso_venta: { loc: 'piso', label: '🛒 Fase Piso Vta.', locked: true },
-        libre: { loc: null, label: '🔓 Manual', locked: false }
-      };
-      const cfg = phaseMap[phase] || phaseMap.libre;
-      if (cfg.locked && cfg.loc) {
-        selLoc.value = cfg.loc;
-        selLoc.disabled = true;
-        if (badge) {
-          badge.textContent = `🔒 ${cfg.label}`;
-          badge.className = 'badge badge-info';
-        }
-        if (notify) toast(`Fase global activa: ${cfg.label}`, 'info');
-      } else {
-        selLoc.disabled = false;
-        if (badge) {
-          badge.textContent = '🔓 Manual';
-          badge.className = 'badge badge-warn';
-        }
-        if (notify) toast('Fase libre: el contador elige la ubicación', 'info');
+    function closeModal(id) {
+      document.getElementById(id)?.classList.remove('open');
+      if (id === 'coordAuthModal' && sessionState && !sessionState.active && !sessionState.isCoordinator) {
+        const gate = document.getElementById('sessionGateOverlay');
+        if (gate) gate.classList.add('open');
       }
     }
 
     function renderAll() {
       updateAllCounters();
       renderActiveSheetTable();
-      renderConsolidado4Grupos();
-      renderConsolidadoTotalC3();
-      renderCargaStellar();
-      renderBitacora();
-      if (!document.getElementById('tabBtn-data').classList.contains('hidden-tab')) {
-        renderDataTable();
+      if (sessionState.isCoordinator) {
+        renderConsolidado4Grupos();
+        renderConsolidadoTotalC3();
+        renderCargaStellar();
+        renderBitacora();
+        if (!document.getElementById('tabBtn-data').classList.contains('hidden-tab')) {
+          renderDataTable();
+        }
       }
     }
 
     /* =========================================================================
-       ESCÁNER DE CÓDIGO DE BARRAS CON CÁMARA DE TELÉFONO (SIN OCR; BÚSQUEDA POR VOZ EN CAJÓN 1)
+       SINCRONIZACIÓN EN TIEMPO REAL CON GOOGLE SHEETS + COLA ANTI-DUPLICADOS (UUID)
        ========================================================================= */
-    let phoneCamStream = null;
-    let phoneCamFacing = 'environment';
-    let phoneCamRafId = null;
-    let phoneCamDetector = null;
-    let phoneCamScanning = false;
-    let phoneCamLastCode = '';
-    let phoneCamLastTs = 0;
+    const CLOUD_CONFIG_KEY = 'stellar_inv_sandiego_4g_cloud_v1';
+    const DEFAULT_CLOUD_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbz8jLvVRAiTmO2JeV_ZjeBT9ip6rgXJFN1nxJJmGMJQJpN9vg8oBHqLM61STiYWHQBQYg/exec';
+    let cloudSyncTimer = null;
+    let isCloudSyncing = false;
+    let eventQueue = [];
+    let c3PendingMap = {};
+    let pendingActionsList = [];
+    const deletedTombstones = new Map();
 
-    function setPhoneCamStatus(msg) {
-      const el = document.getElementById('phoneCameraStatus');
-      if (el) el.textContent = msg || '';
+    function getTombstoneKey(sheet, stellar, barcode) {
+      const s = String(sheet || '').trim();
+      const st = padStellar6(stellar);
+      const bc = normCloudBarcode(barcode);
+      if (st) return `${s}|ST:${st}`;
+      if (bc) return `${s}|BC:${bc}`;
+      return `${s}|ALL`;
     }
 
-    function stopPhoneCameraStream() {
-      phoneCamScanning = false;
-      if (phoneCamRafId) {
-        cancelAnimationFrame(phoneCamRafId);
-        phoneCamRafId = null;
-      }
-      if (phoneCamStream) {
-        phoneCamStream.getTracks().forEach(t => {
-          try { t.stop(); } catch (e) {}
-        });
-        phoneCamStream = null;
-      }
-      const vid = document.getElementById('phoneCameraVideo');
-      if (vid) vid.srcObject = null;
-    }
-
-    function closePhoneCameraScanner() {
-      stopPhoneCameraStream();
-      document.getElementById('phoneCameraModal')?.classList.remove('open');
-      if (sessionState.active && !document.querySelector('.modal-backdrop.open')) {
-        setTimeout(() => focusScannerInput(false), 60);
+    function recordDeletedTombstone(sheet, stellar, barcode, ts = Date.now()) {
+      const k = getTombstoneKey(sheet, stellar, barcode);
+      deletedTombstones.set(k, Number(ts) || Date.now());
+      if (String(stellar || '').trim().toUpperCase() === 'ALL') {
+        deletedTombstones.set(`${String(sheet || '').trim()}|ALL`, Number(ts) || Date.now());
       }
     }
 
-    async function togglePhoneCameraScanner() {
-      stopVoiceDictationMain();
-      setVoiceStatus('', false);
-      const modal = document.getElementById('phoneCameraModal');
-      if (!modal) return;
-      modal.classList.add('open');
-      await startPhoneCameraStream();
+    function isDeletedTombstone(sheet, stellar, barcode, itemUpdatedAt = 0) {
+      const s = String(sheet || '').trim();
+      const allKey = `${s}|ALL`;
+      const allTs = deletedTombstones.get(allKey) || 0;
+      const itemKey = getTombstoneKey(sheet, stellar, barcode);
+      const itemTs = deletedTombstones.get(itemKey) || 0;
+      const maxDelTs = Math.max(allTs, itemTs);
+      if (!maxDelTs) return false;
+      return (Number(itemUpdatedAt) || 0) <= maxDelTs;
     }
-
-    async function switchPhoneCameraFacing() {
-      phoneCamFacing = phoneCamFacing === 'environment' ? 'user' : 'environment';
-      await startPhoneCameraStream();
-    }
-
-    async function startPhoneCameraStream() {
-      stopPhoneCameraStream();
-      const vid = document.getElementById('phoneCameraVideo');
-      if (!vid) return;
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setPhoneCamStatus('⚠️ Este navegador no permite acceso a cámara (requiere HTTPS o localhost).');
-        return;
-      }
-
-      setPhoneCamStatus('📷 Iniciando cámara...');
-      try {
-        phoneCamStream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: phoneCamFacing },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          audio: false
-        });
-        vid.srcObject = phoneCamStream;
-        await vid.play();
-
-        if ('BarcodeDetector' in window) {
-          try {
-            const formats = ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'codabar', 'itf', 'qr_code'];
-            phoneCamDetector = new BarcodeDetector({ formats });
-            setPhoneCamStatus('🎯 Apunta el código de barras al centro de la cámara...');
-            phoneCamScanning = true;
-            scanPhoneBarcodeLoop();
-          } catch (e) {
-            setPhoneCamStatus('📷 Cámara activa. Si no detecta automático, escribe o pega el código.');
-          }
-        } else {
-          setPhoneCamStatus('📷 Cámara activa. Usa lector o escribe el código en el buscador.');
-        }
-      } catch (err) {
-        setPhoneCamStatus('⚠️ No se pudo abrir la cámara. Verifica permisos del navegador.');
-      }
-    }
-
-    async function scanPhoneBarcodeLoop() {
-      if (!phoneCamScanning || !phoneCamDetector) return;
-      const vid = document.getElementById('phoneCameraVideo');
-      if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
-        try {
-          const barcodes = await phoneCamDetector.detect(vid);
-          if (barcodes && barcodes.length > 0) {
-            const rawVal = normCode(barcodes[0].rawValue);
-            const now = Date.now();
-            if (rawVal && (rawVal !== phoneCamLastCode || now - phoneCamLastTs > 1800)) {
-              phoneCamLastCode = rawVal;
-              phoneCamLastTs = now;
-              closePhoneCameraScanner();
-              const inp = document.getElementById('scannerInputMain');
-              if (inp) inp.value = rawVal;
-              processScannerSubmit(rawVal);
-              return;
-            }
-          }
-        } catch (e) {}
-      }
-      phoneCamRafId = requestAnimationFrame(scanPhoneBarcodeLoop);
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const camModal = document.getElementById('phoneCameraModal');
-        if (camModal && camModal.classList.contains('open')) {
-          e.preventDefault();
-          closePhoneCameraScanner();
-        }
-      }
-    });
-
-    /* =========================================================================
-       SESIÓN FIJADA POR CONTADOR + MODO COORDINADOR OCULTO TRAS CLAVE MAESTRA
-       ========================================================================= */
-    const DEFAULT_COORD_KEY = 'SANDIEGO2026';
 
     let sessionState = {
       active: false,
+      isCoordinator: false,
       name: '',
       group: 1,
-      conteo: 1,
-      isCoordinator: false,
-      loginAt: 0
+      conteo: 1
     };
 
-    function isCoordinatorAuthorized() {
-      return Boolean(sessionState.active && sessionState.isCoordinator && sessionMasterKey);
+    function applySessionRoleUI() {
+      const isCoord = Boolean(sessionState.isCoordinator);
+      document.body.classList.toggle('role-coordinator', isCoord);
+      document.body.classList.toggle('role-counter', !isCoord);
+
+      const chipUser = document.getElementById('sessionChipUser');
+      const chipGroup = document.getElementById('sessionChipGroup');
+      const chipConteo = document.getElementById('sessionChipConteo');
+
+      if (isCoord) {
+        if (chipUser) chipUser.textContent = `🛡️ Coordinador (${sessionState.name || state.userName || 'Supervisor'})`;
+        if (chipGroup) chipGroup.textContent = `👥 Grupo ${state.activeGroup}`;
+        const sName = getActiveSheetName();
+        if (chipConteo) {
+          chipConteo.textContent = `🔁 Conteo ${state.activeConteo} (${sName})`;
+          chipConteo.classList.toggle('chip-c1', state.activeConteo === 1);
+          chipConteo.classList.toggle('chip-c2', state.activeConteo === 2);
+        }
+      } else if (sessionState.active && sessionState.name) {
+        const sName = `G${sessionState.group}_Conteo_${sessionState.conteo}`;
+        if (chipUser) chipUser.textContent = `👤 ${sessionState.name}`;
+        if (chipGroup) chipGroup.textContent = `👥 Grupo ${sessionState.group}`;
+        if (chipConteo) {
+          chipConteo.textContent = `🔁 Conteo ${sessionState.conteo} (${sName})`;
+          chipConteo.classList.toggle('chip-c1', sessionState.conteo === 1);
+          chipConteo.classList.toggle('chip-c2', sessionState.conteo === 2);
+        }
+      } else {
+        if (chipUser) chipUser.textContent = '👤 Sin sesión fijada';
+        if (chipGroup) chipGroup.textContent = `👥 Grupo ${state.activeGroup}`;
+        const sName = getActiveSheetName();
+        if (chipConteo) chipConteo.textContent = `🔁 Conteo ${state.activeConteo} (${sName})`;
+      }
+
+      if (!isCoord) {
+        const activeTabBtn = document.querySelector('.tab-btn.active');
+        if (activeTabBtn && activeTabBtn.dataset.tab !== 'tab-toma') {
+          switchTab('tab-toma');
+        }
+        const dataBtn = document.getElementById('tabBtn-data');
+        if (dataBtn) dataBtn.classList.add('hidden-tab');
+      }
+    }
+
+    function selectGateConteo(num) {
+      const c = Number(num) === 2 ? 2 : 1;
+      const hidden = document.getElementById('gateCounterConteo');
+      if (hidden) hidden.value = String(c);
+      const b1 = document.getElementById('gateBtnC1');
+      const b2 = document.getElementById('gateBtnC2');
+      if (b1) b1.classList.toggle('selected-c1', c === 1);
+      if (b2) b2.classList.toggle('selected-c2', c === 2);
     }
 
     function persistSessionState() {
+      const payload = {
+        active: Boolean(sessionState.active),
+        isCoordinator: Boolean(sessionState.isCoordinator),
+        name: String(sessionState.name || '').trim(),
+        group: Number(sessionState.group) || 1,
+        conteo: Number(sessionState.conteo) === 2 ? 2 : 1
+      };
       try {
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionState));
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {}
-      idbWriteOfflineQueue(null, sessionState, null);
+      idbWriteOfflineQueue(null, payload, null);
     }
 
     async function initSessionLockState() {
@@ -5688,364 +5519,546 @@
         const raw = localStorage.getItem(SESSION_STORAGE_KEY);
         if (raw) saved = JSON.parse(raw);
       } catch (e) {}
-      if (!saved || typeof saved !== 'object') {
-        saved = await idbReadOfflineKey('session');
+      if (!saved) {
+        try {
+          saved = await idbReadOfflineKey('session');
+        } catch (e) {}
       }
 
-      if (saved && saved.active && String(saved.name || '').trim()) {
+      if (saved && saved.isCoordinator) {
         sessionState = {
           active: true,
-          name: String(saved.name).trim(),
-          group: [1, 2, 3, 4].includes(Number(saved.group)) ? Number(saved.group) : 1,
-          conteo: Number(saved.conteo) === 2 ? 2 : 1,
-          isCoordinator: Boolean(saved.isCoordinator && sessionMasterKey),
-          loginAt: Number(saved.loginAt) || Date.now()
+          isCoordinator: true,
+          name: saved.name || 'Coordinador',
+          group: Number(saved.group) || state.activeGroup || 1,
+          conteo: Number(saved.conteo) === 2 ? 2 : (state.activeConteo || 1)
         };
-        if (sessionState.isCoordinator && !sessionMasterKey) {
-          sessionState.isCoordinator = false;
-        }
+        state.activeGroup = sessionState.group;
+        state.activeConteo = sessionState.conteo;
+        document.getElementById('sessionGateOverlay')?.classList.remove('open');
+      } else if (saved && saved.active && String(saved.name || '').trim()) {
+        sessionState = {
+          active: true,
+          isCoordinator: false,
+          name: String(saved.name).trim(),
+          group: Number(saved.group) || 1,
+          conteo: Number(saved.conteo) === 2 ? 2 : 1
+        };
         state.activeGroup = sessionState.group;
         state.activeConteo = sessionState.conteo;
         state.userName = sessionState.name;
-        persistSessionState();
-        closeSessionGate();
+        document.getElementById('sessionGateOverlay')?.classList.remove('open');
       } else {
-        sessionState = {
-          active: false,
-          name: '',
-          group: [1, 2, 3, 4].includes(Number(state.activeGroup)) ? Number(state.activeGroup) : 1,
-          conteo: Number(state.activeConteo) === 2 ? 2 : 1,
-          isCoordinator: false,
-          loginAt: 0
-        };
-        openSessionGate();
+        sessionState.active = false;
+        sessionState.isCoordinator = false;
+        document.getElementById('sessionGateOverlay')?.classList.add('open');
       }
+
       applySessionRoleUI();
-    }
-
-    function openSessionGate() {
-      const overlay = document.getElementById('sessionGateOverlay');
-      if (!overlay) return;
-      const nameInp = document.getElementById('gateCounterName');
-      const grpSel = document.getElementById('gateCounterGroup');
-      if (nameInp && !nameInp.value) nameInp.value = state.userName && state.userName !== 'Analista de Inventario' ? state.userName : '';
-      if (grpSel) grpSel.value = String(sessionState.group || 1);
-      selectGateConteo(sessionState.conteo || 1, false);
-      overlay.classList.add('open');
-      setTimeout(() => nameInp?.focus(), 60);
-    }
-
-    function closeSessionGate() {
-      document.getElementById('sessionGateOverlay')?.classList.remove('open');
-    }
-
-    function selectGateConteo(cntNum, focusName = false) {
-      const c = Number(cntNum) === 2 ? 2 : 1;
-      const hid = document.getElementById('gateCounterConteo');
-      const b1 = document.getElementById('gateBtnC1');
-      const b2 = document.getElementById('gateBtnC2');
-      if (hid) hid.value = String(c);
-      if (b1) b1.classList.toggle('selected-c1', c === 1);
-      if (b2) b2.classList.toggle('selected-c2', c === 2);
-      if (focusName) document.getElementById('gateCounterName')?.focus();
+      updateGroupSelectorVisuals();
     }
 
     function startCounterSession() {
-      const nameInp = document.getElementById('gateCounterName');
-      const grpSel = document.getElementById('gateCounterGroup');
-      const cntHid = document.getElementById('gateCounterConteo');
+      const nameInput = document.getElementById('gateCounterName');
+      const grpSelect = document.getElementById('gateCounterGroup');
+      const cntHidden = document.getElementById('gateCounterConteo');
 
-      const name = String(nameInp?.value || '').trim();
+      const name = String(nameInput?.value || '').trim();
+      const group = Number(grpSelect?.value) || 1;
+      const conteo = Number(cntHidden?.value) === 2 ? 2 : 1;
+
       if (!name) {
-        toast('Por favor ingresa tu nombre para iniciar el conteo.', 'warn');
-        nameInp?.focus();
+        toast('Por favor ingresa tu nombre de contador', 'warn');
+        nameInput?.focus();
         return;
       }
 
-      const group = [1, 2, 3, 4].includes(Number(grpSel?.value)) ? Number(grpSel.value) : 1;
-      const conteo = Number(cntHid?.value) === 2 ? 2 : 1;
-
       sessionState = {
         active: true,
-        name,
-        group,
-        conteo,
         isCoordinator: false,
-        loginAt: Date.now()
+        name: name,
+        group: group,
+        conteo: conteo
       };
-      sessionMasterKey = '';
-      try { sessionStorage.removeItem(COORD_KEY_SESSION_STORAGE); } catch (e) {}
-
       state.activeGroup = group;
       state.activeConteo = conteo;
       state.userName = name;
-      const cfgUser = document.getElementById('cfgUserName');
-      if (cfgUser) cfgUser.value = name;
+
+      const userCfgInput = document.getElementById('cfgUserName');
+      if (userCfgInput) userCfgInput.value = name;
 
       persistSessionState();
       saveStateNow();
-      closeSessionGate();
       applySessionRoleUI();
       updateGroupSelectorVisuals();
       renderActiveSheetTable();
+
+      document.getElementById('sessionGateOverlay')?.classList.remove('open');
       toast(`Sesión fijada: ${name} • Grupo ${group} • Conteo ${conteo}`, 'success');
       setTimeout(() => focusScannerInput(false), 80);
-    }
-
-    function applySessionRoleUI() {
-      const isCoord = Boolean(sessionState.active && sessionState.isCoordinator && sessionMasterKey);
-      document.body.classList.toggle('role-coordinator', isCoord);
-      document.body.classList.toggle('role-counter', !isCoord);
-
-      const chipUser = document.getElementById('sessionChipUser');
-      const chipGroup = document.getElementById('sessionChipGroup');
-      const chipConteo = document.getElementById('sessionChipConteo');
-      const sheetName = `G${state.activeGroup}_Conteo_${state.activeConteo}`;
-
-      if (chipUser) {
-        chipUser.textContent = sessionState.active ? `👤 ${sessionState.name}` : '👤 Sin sesión';
-      }
-      if (chipGroup) {
-        chipGroup.textContent = `👥 Grupo ${state.activeGroup}`;
-      }
-      if (chipConteo) {
-        chipConteo.textContent = `🔁 Conteo ${state.activeConteo} (${sheetName})`;
-        chipConteo.classList.toggle('chip-c1', state.activeConteo === 1);
-        chipConteo.classList.toggle('chip-c2', state.activeConteo === 2);
-      }
-
-      if (!isCoord) {
-        const activeTabBtn = document.querySelector('.tab-btn.active');
-        if (activeTabBtn && activeTabBtn.classList.contains('coord-only')) {
-          switchTab('tab-toma');
+      if (getCloudConfig().url) {
+        if (!state.data || state.data.length === 0) {
+          pullDataMaestroFromCloud(true).then(() => syncWithCloudNow(false));
+        } else {
+          syncWithCloudNow(false);
         }
       }
     }
 
     function openCoordinatorAuthModal() {
       const errEl = document.getElementById('coordAuthError');
+      if (errEl) {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+      }
       const inp = document.getElementById('coordMasterKeyInput');
-      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-      if (inp) inp.value = '';
+      if (inp) {
+        inp.value = '';
+      }
       document.getElementById('coordAuthModal')?.classList.add('open');
-      setTimeout(() => inp?.focus(), 60);
+      setTimeout(() => {
+        const el = document.getElementById('coordMasterKeyInput');
+        if (el) el.focus();
+      }, 60);
     }
 
-    async function submitCoordinatorAuth() {
-      const inp = document.getElementById('coordMasterKeyInput');
+    function showCoordAuthError(msg) {
       const errEl = document.getElementById('coordAuthError');
-      const btn = document.getElementById('btnSubmitCoordAuth');
-      const key = String(inp?.value || '').trim();
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+      }
+    }
 
-      if (!key) {
-        if (errEl) { errEl.textContent = 'Ingresa la clave maestra.'; errEl.style.display = 'block'; }
+    function submitCoordinatorAuth() {
+      const inp = document.getElementById('coordMasterKeyInput');
+      const keyVal = String(inp?.value || '').trim();
+      if (!keyVal) {
+        showCoordAuthError('Ingresa la clave maestra.');
         inp?.focus();
         return;
       }
 
       const cfg = getCloudConfig();
-      if (btn) btn.disabled = true;
+      const btn = document.getElementById('btnSubmitCoordAuth');
 
-      let verified = false;
-      if (cfg.url) {
-        try {
-          const sep = cfg.url.includes('?') ? '&' : '?';
-          const url = `${cfg.url}${sep}action=verify_coord&key=${encodeURIComponent(key)}&_t=${Date.now()}`;
-          const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
-          const data = await resp.json();
-          if (data && data.ok === true && data.authorized === true) {
-            verified = true;
-          } else if (data && data.ok === true && data.authorized === false) {
-            verified = false;
-          } else {
-            verified = (key === DEFAULT_COORD_KEY);
-          }
-        } catch (e) {
-          verified = (key === DEFAULT_COORD_KEY);
-        }
-      } else {
-        verified = (key === DEFAULT_COORD_KEY);
-      }
-
-      if (btn) btn.disabled = false;
-
-      if (!verified) {
-        if (errEl) {
-          errEl.textContent = '❌ Clave maestra incorrecta.';
-          errEl.style.display = 'block';
-        }
-        inp?.select();
+      if (!cfg.url) {
+        sessionMasterKey = keyVal;
+        try { sessionStorage.setItem(COORD_KEY_SESSION_STORAGE, keyVal); } catch (e) {}
+        activateCoordinatorRole(keyVal);
         return;
       }
 
-      sessionMasterKey = key;
-      try { sessionStorage.setItem(COORD_KEY_SESSION_STORAGE, key); } catch (e) {}
+      if (btn) btn.disabled = true;
+      const sep = cfg.url.includes('?') ? '&' : '?';
+      const url = `${cfg.url}${sep}action=verify_coord&key=${encodeURIComponent(keyVal)}&_t=${Date.now()}`;
 
-      if (!sessionState.active) {
-        sessionState.active = true;
-        sessionState.name = sessionState.name || 'Coordinador';
-        sessionState.loginAt = Date.now();
+      fetch(url, { method: 'GET', cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => {
+          if (btn) btn.disabled = false;
+          if (data && data.ok === true) {
+            sessionMasterKey = keyVal;
+            try { sessionStorage.setItem(COORD_KEY_SESSION_STORAGE, keyVal); } catch (e) {}
+            activateCoordinatorRole(keyVal);
+          } else {
+            showCoordAuthError(data?.error || 'Clave maestra incorrecta.');
+            if (inp) { inp.value = ''; inp.focus(); }
+          }
+        })
+        .catch(() => {
+          if (btn) btn.disabled = false;
+          showCoordAuthError('No se pudo verificar la clave con el servidor. Verifica la conexión.');
+          if (inp) inp.focus();
+        });
+    }
+
+    function activateCoordinatorRole(verifiedKey = '') {
+      if (verifiedKey) {
+        sessionMasterKey = verifiedKey;
+        try { sessionStorage.setItem(COORD_KEY_SESSION_STORAGE, verifiedKey); } catch (e) {}
       }
-      sessionState.isCoordinator = true;
+      sessionState = {
+        active: true,
+        isCoordinator: true,
+        name: sessionState.name || state.userName || 'Coordinador',
+        group: state.activeGroup || 1,
+        conteo: state.activeConteo || 1
+      };
       persistSessionState();
-      closeModal('coordAuthModal');
-      closeSessionGate();
       applySessionRoleUI();
-      updateGroupSelectorVisuals();
+      closeModal('coordAuthModal');
+      document.getElementById('sessionGateOverlay')?.classList.remove('open');
       renderAll();
-      toast('🔓 Modo Coordinador activado', 'success');
+      toast('Panel de Coordinador desbloqueado', 'success');
     }
 
     function lockCoordinatorPanel() {
-      sessionState.isCoordinator = false;
       sessionMasterKey = '';
       try { sessionStorage.removeItem(COORD_KEY_SESSION_STORAGE); } catch (e) {}
+      sessionState.isCoordinator = false;
+      const dataBtn = document.getElementById('tabBtn-data');
+      if (dataBtn) dataBtn.classList.add('hidden-tab');
+      switchTab('tab-toma');
       persistSessionState();
       applySessionRoleUI();
-      switchTab('tab-toma');
-      toast('🔒 Panel de Coordinador bloqueado', 'info');
+      toast('Panel de Coordinador bloqueado', 'info');
     }
 
     function getPendingUploadCount() {
-      const q1 = Array.isArray(eventQueue) ? eventQueue.length : 0;
-      const q2 = Array.isArray(c3ActionQueue) ? c3ActionQueue.length : 0;
-      const q3 = Array.isArray(cloudActionQueue) ? cloudActionQueue.length : 0;
-      return q1 + q2 + q3;
+      const evCount = Array.isArray(eventQueue) ? eventQueue.length : 0;
+      const c3Count = c3PendingMap ? Object.keys(c3PendingMap).length : 0;
+      const actCount = Array.isArray(pendingActionsList) ? pendingActionsList.length : 0;
+      return {
+        total: evCount + c3Count + actCount,
+        events: evCount,
+        c3: c3Count,
+        actions: actCount
+      };
     }
 
-    function finalizeControlledLogout() {
-      sessionState.active = false;
-      sessionState.isCoordinator = false;
+    function requestControlledLogout() {
+      const pending = getPendingUploadCount();
+      const modal = document.getElementById('controlledLogoutModal');
+      const titleEl = document.getElementById('logoutModalTitle');
+      const subEl = document.getElementById('logoutModalSubtitle');
+      const bodyEl = document.getElementById('logoutModalBody');
+      const actEl = document.getElementById('logoutModalActions');
+
+      if (pending.total > 0) {
+        if (titleEl) titleEl.textContent = '⚠️ Registros Pendientes por Subir';
+        if (subEl) subEl.textContent = 'No se puede cerrar sesión mientras existan datos sin confirmar en Google Sheets.';
+        if (bodyEl) {
+          bodyEl.innerHTML = `
+            <div class="alert alert-danger" style="margin-bottom:0;">
+              <div>
+                Tienes <strong>${pending.total}</strong> cambio(s) pendiente(s) de confirmación en la nube
+                (${pending.events} lectura(s), ${pending.c3} auditoría(s) C3, ${pending.actions} acción(es)).
+                <br/>Conéctate a internet o pulsa <strong>Reintentar Subida Ahora</strong> hasta que quede en <strong>0 pendientes</strong>.
+              </div>
+            </div>
+          `;
+        }
+        if (actEl) {
+          actEl.innerHTML = `
+            <button type="button" class="btn" onclick="closeModal('controlledLogoutModal')">Seguir Trabajando</button>
+            <button type="button" class="btn btn-primary" id="btnRetryLogoutSync" onclick="retrySyncForLogout()">🔄 Reintentar Subida Ahora</button>
+          `;
+        }
+        modal?.classList.add('open');
+        return;
+      }
+
+      if (titleEl) titleEl.textContent = '✅ Cero Pendientes — Confirmar Salida';
+      if (subEl) subEl.textContent = 'Todos los registros están sincronizados en Google Sheets.';
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="alert alert-success" style="margin-bottom:0;">
+            <div>
+              <strong>0 registros pendientes por subir.</strong><br/>
+              Al salir, se limpiará la sesión activa para que otro contador pueda ingresar con su nombre, grupo y conteo.
+            </div>
+          </div>
+        `;
+      }
+      if (actEl) {
+        actEl.innerHTML = `
+          <button type="button" class="btn" onclick="closeModal('controlledLogoutModal')">Cancelar</button>
+          <button type="button" class="btn btn-danger" onclick="executeCleanLogout()">🚪 Confirmar y Salir</button>
+        `;
+      }
+      modal?.classList.add('open');
+    }
+
+    async function retrySyncForLogout() {
+      const btn = document.getElementById('btnRetryLogoutSync');
+      if (btn) btn.disabled = true;
+      toast('Sincronizando pendientes con Google Sheets...', 'info');
+      await syncWithCloudNow(false);
+      if (btn) btn.disabled = false;
+
+      const stillPending = getPendingUploadCount();
+      if (stillPending.total === 0) {
+        toast('¡Todos los pendientes subidos! Ya puedes salir.', 'success');
+        requestControlledLogout();
+      } else {
+        toast(`Aún quedan ${stillPending.total} pendiente(s) por confirmar.`, 'warn');
+      }
+    }
+
+    function executeCleanLogout() {
       sessionMasterKey = '';
       try { sessionStorage.removeItem(COORD_KEY_SESSION_STORAGE); } catch (e) {}
+      sessionState = {
+        active: false,
+        isCoordinator: false,
+        name: '',
+        group: 1,
+        conteo: 1
+      };
       persistSessionState();
+      const dataBtn = document.getElementById('tabBtn-data');
+      if (dataBtn) dataBtn.classList.add('hidden-tab');
+      switchTab('tab-toma');
       applySessionRoleUI();
       closeModal('controlledLogoutModal');
-      openSessionGate();
-      toast('Sesión cerrada limpiamente.', 'info');
+
+      const nameInp = document.getElementById('gateCounterName');
+      if (nameInp) nameInp.value = '';
+      selectGateConteo(1);
+      document.getElementById('sessionGateOverlay')?.classList.add('open');
+      toast('Sesión cerrada limpiamente', 'info');
+      setTimeout(() => nameInp?.focus(), 60);
     }
 
-    async function requestControlledLogout() {
-      const modal = document.getElementById('controlledLogoutModal');
-      const body = document.getElementById('logoutModalBody');
-      const actions = document.getElementById('logoutModalActions');
-      const subtitle = document.getElementById('logoutModalSubtitle');
-      if (!modal || !body || !actions) return;
+    async function loadEventQueueFromStorageAndIDB() {
+      let q = null;
+      let c3q = null;
+      let actq = null;
 
-      const pending = getPendingUploadCount();
-      if (pending === 0) {
-        subtitle.textContent = 'Todo sincronizado. Cero registros pendientes por subir.';
-        body.innerHTML = `<div class="alert alert-success" style="margin:0;">
-          <div>✅ No tienes lecturas ni cambios pendientes por subir a la nube. Puedes cerrar sesión con seguridad.</div>
-        </div>`;
-        actions.innerHTML = `
-          <button type="button" class="btn" onclick="closeModal('controlledLogoutModal')">Cancelar</button>
-          <button type="button" class="btn btn-danger" onclick="finalizeControlledLogout()">🚪 Confirmar Salida</button>
-        `;
-        modal.classList.add('open');
-        return;
+      try {
+        const r1 = localStorage.getItem(QUEUE_STORAGE_KEY);
+        if (r1) q = JSON.parse(r1);
+      } catch (e) {}
+      try {
+        const r2 = localStorage.getItem(C3_QUEUE_STORAGE_KEY);
+        if (r2) c3q = JSON.parse(r2);
+      } catch (e) {}
+      try {
+        const r3 = localStorage.getItem(ACTION_QUEUE_STORAGE_KEY);
+        if (r3) actq = JSON.parse(r3);
+      } catch (e) {}
+
+      if (!Array.isArray(q)) {
+        try {
+          const idbQ = await idbReadOfflineKey('events');
+          if (Array.isArray(idbQ)) q = idbQ;
+        } catch (e) {}
+      }
+      if (!Array.isArray(actq)) {
+        try {
+          const idbA = await idbReadOfflineKey('actions');
+          if (Array.isArray(idbA)) actq = idbA;
+        } catch (e) {}
       }
 
-      subtitle.textContent = `Hay ${pending} registro(s) pendiente(s) por subir a Google Sheets.`;
-      body.innerHTML = `<div class="alert alert-warn" style="margin:0;">
-        <div>⏳ <strong>${pending}</strong> evento(s) aún están en cola local. Intentando subir automáticamente antes de cerrar sesión...</div>
-      </div>`;
-      actions.innerHTML = `<button type="button" class="btn" onclick="closeModal('controlledLogoutModal')">Esperar</button>`;
-      modal.classList.add('open');
+      eventQueue = Array.isArray(q) ? q : [];
+      c3PendingMap = (c3q && typeof c3q === 'object') ? c3q : {};
+      pendingActionsList = Array.isArray(actq) ? actq : [];
+      persistEventQueue();
+    }
 
-      await flushCloudQueues();
+    function persistEventQueue() {
+      try {
+        localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(eventQueue));
+        localStorage.setItem(C3_QUEUE_STORAGE_KEY, JSON.stringify(c3PendingMap));
+        localStorage.setItem(ACTION_QUEUE_STORAGE_KEY, JSON.stringify(pendingActionsList));
+      } catch (e) {}
+      idbWriteOfflineQueue(eventQueue, undefined, pendingActionsList);
+      updateLocalQueueIndicator();
+    }
 
-      const remaining = getPendingUploadCount();
-      if (remaining === 0) {
-        subtitle.textContent = '¡Listo! Todos los pendientes fueron confirmados por el servidor.';
-        body.innerHTML = `<div class="alert alert-success" style="margin:0;">
-          <div>✅ Cero pendientes por subir. Ya puedes salir con seguridad.</div>
-        </div>`;
-        actions.innerHTML = `
-          <button type="button" class="btn" onclick="closeModal('controlledLogoutModal')">Cancelar</button>
-          <button type="button" class="btn btn-danger" onclick="finalizeControlledLogout()">🚪 Cerrar Sesión Ahora</button>
-        `;
+    function updateLocalQueueIndicator() {
+      const pill = document.getElementById('localQueuePill');
+      const txt = document.getElementById('localQueueText');
+      const clearBtn = document.getElementById('btnClearLocalQueue');
+      if (!pill || !txt) return;
+
+      const c3Count = Object.keys(c3PendingMap || {}).length;
+      const actCount = Array.isArray(pendingActionsList) ? pendingActionsList.length : 0;
+      const totalPending = eventQueue.length + c3Count + actCount;
+      if (totalPending > 0) {
+        pill.classList.add('pending');
+        txt.textContent = `Cola: ${totalPending} pend.`;
+        if (clearBtn) clearBtn.style.display = 'inline-block';
       } else {
-        subtitle.textContent = `Aún quedan ${remaining} registro(s) sin confirmar por la nube.`;
-        body.innerHTML = `<div class="alert alert-danger" style="margin:0;">
-          <div>⚠️ No hay conexión o el servidor no respondió. Los <strong>${remaining}</strong> registro(s) siguen guardados de forma segura en este equipo (localStorage + IndexedDB).</div>
-        </div>`;
-        actions.innerHTML = `
-          <button type="button" class="btn btn-primary" onclick="requestControlledLogout()">🔄 Reintentar Subida</button>
-          <button type="button" class="btn" onclick="closeModal('controlledLogoutModal')">Continuar Contando</button>
-          <button type="button" class="btn btn-danger" onclick="finalizeControlledLogout()">Salir (Quedan en Cola Local)</button>
-        `;
+        pill.classList.remove('pending');
+        txt.textContent = 'Cola: 0 OK';
+        if (clearBtn) clearBtn.style.display = 'none';
       }
     }
 
-    /* =========================================================================
-       SINCRONIZACIÓN EN TIEMPO REAL CON GOOGLE SHEETS + COLA ANTI-DUPLICADOS
-       ========================================================================= */
-    const CLOUD_STORAGE_KEY = 'stellar_inv_sandiego_4g_cloud_v1';
-    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbz8jLvVRAiTmO2JeV_ZjeBT9ip6rgXJFN1nxJJmGMJQJpN9vg8oBHqLM61STiYWHQBQYg/exec';
-    let cloudSyncTimer = null;
-    let isCloudSyncing = false;
-    let eventQueue = [];
-    let c3ActionQueue = [];
-    let cloudActionQueue = [];
-    let ackedEventIds = new Set();
-    let deletedTombstones = {};
-    let lastPullTime = 0;
-
-    function normCloudBarcode(val) {
-      const b = normCode(val);
-      return (!b || b === '-') ? '' : b;
-    }
-
-    function recordDeletedTombstone(sheetName, stellar, barcode, ts = Date.now()) {
-      if (!deletedTombstones || typeof deletedTombstones !== 'object') deletedTombstones = {};
-      if (!deletedTombstones[sheetName]) deletedTombstones[sheetName] = {};
-      const st = padStellar6(stellar);
-      const bc = normCloudBarcode(barcode);
-      if (st === 'ALL' || (!st && !bc)) {
-        deletedTombstones[sheetName] = { __ALL__: Number(ts) || Date.now() };
+    function clearStuckLocalQueue() {
+      if (!confirm('¿Vaciar la cola de eventos pendientes en este dispositivo? Usa esto solo si algún evento antiguo quedó atascado y ya está reflejado en Google Sheets.')) {
         return;
       }
-      if (st) deletedTombstones[sheetName]['ST:' + st] = Number(ts) || Date.now();
-      if (bc) deletedTombstones[sheetName]['BC:' + bc] = Number(ts) || Date.now();
+      eventQueue = [];
+      c3PendingMap = {};
+      pendingActionsList = [];
+      persistEventQueue();
+      toast('Cola local vaciada', 'info');
     }
 
-    function isRowRecentlyDeleted(sheetName, stellar, barcode, rowTs = 0) {
-      const map = deletedTombstones && deletedTombstones[sheetName];
-      if (!map) return false;
-      const now = Date.now();
-      const allTs = map.__ALL__ || 0;
-      if (allTs && (now - allTs) < 120000 && (!rowTs || rowTs <= allTs + 2000)) {
-        return true;
+    function enqueueAntiDuplicateEvent(evtData) {
+      const cfg = getCloudConfig();
+      const eventId = evtData.event_id || generateUniqueEventId();
+      const fullEvt = {
+        event_id: eventId,
+        hoja_conteo: evtData.hoja_conteo,
+        grupo_num: Number(evtData.grupo_num) || state.activeGroup,
+        conteo_num: Number(evtData.conteo_num) || state.activeConteo,
+        codigo_barra: evtData.codigo_barra || '-',
+        codigo_stellar: padStellar6(evtData.codigo_stellar || ''),
+        producto: evtData.producto || '',
+        dep: evtData.dep || '',
+        grupo: evtData.grupo || '',
+        subgrupo: evtData.subgrupo || '',
+        ubicacion: evtData.ubicacion || 'almacen',
+        cantidad: Number(evtData.cantidad) || 0,
+        modo: evtData.modo || 'add',
+        valores: evtData.valores || null,
+        estado: evtData.estado || 'Registrado',
+        usuario: (sessionState.active && sessionState.name) ? sessionState.name : (state.userName || 'Analista de Inventario'),
+        device_tag: cfg.deviceTag || 'San Diego-Web',
+        created_at: Date.now()
+      };
+
+      eventQueue.push(fullEvt);
+      persistEventQueue();
+      scheduleCloudSync(120);
+      return eventId;
+    }
+
+    function queueCloudAction(actionObj) {
+      const item = {
+        action_id: actionObj.action_id || generateUniqueEventId(),
+        ...actionObj,
+        created_at: actionObj.created_at || Date.now()
+      };
+      pendingActionsList.push(item);
+      persistEventQueue();
+      scheduleCloudSync(150);
+    }
+
+    function getCloudConfig() {
+      let saved = {};
+      try {
+        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {}
+
+      let url = (saved.url || '').trim();
+      if (!url && DEFAULT_CLOUD_WEBAPP_URL) {
+        url = DEFAULT_CLOUD_WEBAPP_URL;
       }
-      const st = padStellar6(stellar);
-      const bc = normCloudBarcode(barcode);
-      const keys = [];
-      if (st) keys.push('ST:' + st);
-      if (bc) keys.push('BC:' + bc);
-      for (const k of keys) {
-        const delTs = map[k] || 0;
-        if (delTs && (now - delTs) < 120000 && (!rowTs || rowTs <= delTs + 2000)) {
-          return true;
+
+      return {
+        url: url,
+        enabled: saved.enabled !== undefined ? Boolean(saved.enabled) : true,
+        deviceTag: saved.deviceTag || ('SanDiego-' + (navigator.platform || 'Web').slice(0, 10))
+      };
+    }
+
+    function applyCloudUrlParamsOnLoad() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramUrl = (params.get('cloudUrl') || params.get('url') || '').trim();
+        if (paramUrl && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(paramUrl)) {
+          const current = getCloudConfig();
+          current.url = paramUrl;
+          current.enabled = true;
+          localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(current));
+          toast('URL de Google Sheets configurada automáticamente desde el enlace', 'success');
+          if (window.history && window.history.replaceState) {
+            const cleanUrl = window.location.pathname + window.location.hash;
+            window.history.replaceState({}, document.title, cleanUrl);
+          }
         }
-      }
-      return false;
+      } catch (e) {}
     }
 
-    function purgeExpiredTombstones() {
-      if (!deletedTombstones || typeof deletedTombstones !== 'object') {
-        deletedTombstones = {};
+    function copyAutoConfigLink() {
+      const cfg = getCloudConfig();
+      if (!cfg.url) {
+        toast('Primero ingresa o pega una URL válida de Google Apps Script', 'warn');
         return;
       }
-      const now = Date.now();
-      for (const sheetName of Object.keys(deletedTombstones)) {
-        const map = deletedTombstones[sheetName];
-        if (!map || typeof map !== 'object') { delete deletedTombstones[sheetName]; continue; }
-        for (const k of Object.keys(map)) {
-          if (now - Number(map[k] || 0) > 180000) delete map[k];
-        }
-        if (Object.keys(map).length === 0) delete deletedTombstones[sheetName];
+      const base = window.location.origin + window.location.pathname;
+      const shareLink = `${base}?cloudUrl=${encodeURIComponent(cfg.url)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareLink).then(() => {
+          toast('Enlace con nube integrada copiado. Pégalo en WhatsApp para los teléfonos.', 'success');
+        }).catch(() => {
+          prompt('Copia este enlace y envíalo a los teléfonos:', shareLink);
+        });
+      } else {
+        prompt('Copia este enlace y envíalo a los teléfonos:', shareLink);
       }
+    }
+
+    function openCloudConfigModal() {
+      if (!sessionState.isCoordinator) {
+        toast('Solo el Coordinador puede modificar la configuración de nube.', 'warn');
+        return;
+      }
+      const cfg = getCloudConfig();
+      document.getElementById('cfgCloudUrlInput').value = cfg.url || '';
+      document.getElementById('cfgCloudEnabledSelect').value = cfg.enabled ? 'YES' : 'NO';
+      document.getElementById('cfgDeviceTagInput').value = cfg.deviceTag || '';
+      document.getElementById('cloudDiagnosticBox').textContent = cfg.url
+        ? `URL configurada: ${cfg.url} | Cola pendiente: ${eventQueue.length} evento(s)`
+        : 'Sin URL configurada. Pega aquí la URL /exec de tu Web App de Google Apps Script.';
+      document.getElementById('cloudConfigModal').classList.add('open');
+    }
+
+    function resetDefaultCloudUrl() {
+      const inp = document.getElementById('cfgCloudUrlInput');
+      if (inp) {
+        inp.value = DEFAULT_CLOUD_WEBAPP_URL;
+        toast('URL por defecto restaurada', 'info');
+      }
+    }
+
+    function saveCloudConfig() {
+      const url = document.getElementById('cfgCloudUrlInput').value.trim();
+      const enabled = document.getElementById('cfgCloudEnabledSelect').value === 'YES';
+      const deviceTag = document.getElementById('cfgDeviceTagInput').value.trim() || 'SanDiego-Equipo';
+
+      if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
+        toast('La URL debe terminar en /exec y pertenecer a script.google.com', 'warn');
+        return;
+      }
+
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ url, enabled, deviceTag }));
+      closeModal('cloudConfigModal');
+      updateDataMaestroBanner();
+
+      if (url && enabled) {
+        setCloudSyncStatus('syncing', 'Conectando con Sheets...');
+        syncWithCloudNow(true);
+        startCloudPolling();
+      } else {
+        setCloudSyncStatus('ok', 'Nube en pausa');
+      }
+      toast('Configuración de nube guardada', 'success');
+    }
+
+    function setCloudSyncStatus(status, label) {
+      const pill = document.getElementById('cloudSyncPill');
+      const txt = document.getElementById('cloudSyncText');
+      if (!pill || !txt) return;
+      pill.classList.remove('ok', 'syncing', 'error');
+      pill.classList.add(status);
+      txt.textContent = label;
+    }
+
+    function scheduleCloudSync(delayMs = 150) {
+      const cfg = getCloudConfig();
+      if (!cfg.url || !cfg.enabled) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => {
+        syncWithCloudNow(false);
+      }, delayMs);
+    }
+
+    function startCloudPolling() {
+      clearInterval(window._cloudPollInterval);
+      window._cloudPollInterval = setInterval(() => {
+        const cfg = getCloudConfig();
+        if (cfg.url && cfg.enabled && !isCloudSyncing) {
+          syncWithCloudNow(false);
+        }
+      }, 5000);
     }
 
     function locFrontendToCloud(locKey) {
@@ -6061,277 +6074,87 @@
       return 'almacen';
     }
 
-    function getDefaultDeviceTag() {
-      const ua = navigator.userAgent || '';
-      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-      return isMobile ? 'SanDiego-Tel' : 'SanDiego-PC';
-    }
+    function applyGlobalPhaseToLocation(phaseVal, shouldSync = true) {
+      const phase = phaseVal || 'almacen';
+      state.globalPhase = phase;
+      const selPhase = document.getElementById('cfgGlobalPhase');
+      if (selPhase && selPhase.value !== phase) selPhase.value = phase;
 
-    function getCloudConfig() {
-      let cfg = { url: DEFAULT_CLOUD_URL, enabled: true, deviceTag: getDefaultDeviceTag() };
-      try {
-        const raw = localStorage.getItem(CLOUD_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          cfg = Object.assign(cfg, parsed);
+      const locSelect = document.getElementById('scanTargetLocMain');
+      const lockBadge = document.getElementById('scanLocLockBadge');
+
+      if (!locSelect) return;
+
+      if (phase === 'libre') {
+        locSelect.disabled = false;
+        if (lockBadge) {
+          lockBadge.textContent = '🔓 Libre';
+          lockBadge.className = 'badge badge-muted';
         }
-      } catch (e) {}
-
-      if (!cfg.url || !cfg.url.trim()) {
-        cfg.url = DEFAULT_CLOUD_URL;
-      }
-
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const urlParam = params.get('cloudUrl') || params.get('api') || params.get('url');
-        if (urlParam && urlParam.trim().startsWith('https://script.google.com/')) {
-          cfg.url = urlParam.trim();
-          cfg.enabled = true;
-          localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(cfg));
-        }
-      } catch (e) {}
-
-      return cfg;
-    }
-
-    function saveCloudConfig() {
-      const url = (document.getElementById('cfgCloudUrlInput')?.value || '').trim() || DEFAULT_CLOUD_URL;
-      const enabled = (document.getElementById('cfgCloudEnabledSelect')?.value || 'YES') === 'YES';
-      const deviceTag = (document.getElementById('cfgDeviceTagInput')?.value || '').trim() || getDefaultDeviceTag();
-
-      if (!url.startsWith('https://script.google.com/macros/s/')) {
-        toast('La URL debe ser un enlace Web App de Google Apps Script (/exec)', 'warn');
-        return;
-      }
-
-      try {
-        localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify({ url, enabled, deviceTag }));
-      } catch (e) {}
-
-      closeModal('cloudConfigModal');
-      startCloudSyncLoop();
-      manualCloudSyncNow();
-    }
-
-    function resetDefaultCloudUrl() {
-      const inp = document.getElementById('cfgCloudUrlInput');
-      if (inp) inp.value = DEFAULT_CLOUD_URL;
-      toast('URL de San Diego restaurada por defecto', 'info');
-    }
-
-    function openCloudConfigModal() {
-      const cfg = getCloudConfig();
-      const inp = document.getElementById('cfgCloudUrlInput');
-      const sel = document.getElementById('cfgCloudEnabledSelect');
-      const tag = document.getElementById('cfgDeviceTagInput');
-      const diag = document.getElementById('cloudDiagnosticBox');
-      if (inp) inp.value = cfg.url || DEFAULT_CLOUD_URL;
-      if (sel) sel.value = cfg.enabled ? 'YES' : 'NO';
-      if (tag) tag.value = cfg.deviceTag || getDefaultDeviceTag();
-      if (diag) {
-        const pend = getPendingUploadCount();
-        diag.textContent = `Estado: ${cfg.enabled ? 'Auto-sync activo (5s)' : 'Pausado'} • DATA local: ${state.data.length.toLocaleString('es-VE')} SKUs • Pendientes en cola: ${pend}`;
-      }
-      document.getElementById('cloudConfigModal')?.classList.add('open');
-    }
-
-    function copyAutoConfigLink() {
-      const cfg = getCloudConfig();
-      const urlToShare = (document.getElementById('cfgCloudUrlInput')?.value || cfg.url || '').trim();
-      if (!urlToShare) {
-        toast('Primero ingresa o guarda la URL de Google Apps Script', 'warn');
-        return;
-      }
-      const base = window.location.href.split('?')[0];
-      const shareLink = `${base}?cloudUrl=${encodeURIComponent(urlToShare)}`;
-      navigator.clipboard?.writeText(shareLink).then(() => {
-        toast('Enlace con nube San Diego copiado para enviar a los equipos', 'success');
-      }).catch(() => {
-        prompt('Copia este enlace para abrir en los teléfonos/PCs:', shareLink);
-      });
-    }
-
-    function setCloudSyncStatus(status, text) {
-      const pill = document.getElementById('cloudSyncPill');
-      const label = document.getElementById('cloudSyncText');
-      if (pill) {
-        pill.classList.remove('ok', 'syncing', 'error');
-        pill.classList.add(status);
-      }
-      if (label) label.textContent = text;
-    }
-
-    async function loadEventQueueFromStorageAndIDB() {
-      let q1 = [];
-      let q2 = [];
-      let q3 = [];
-      try {
-        const r1 = localStorage.getItem(QUEUE_STORAGE_KEY);
-        if (r1) q1 = JSON.parse(r1) || [];
-      } catch (e) {}
-      try {
-        const r2 = localStorage.getItem(C3_QUEUE_STORAGE_KEY);
-        if (r2) q2 = JSON.parse(r2) || [];
-      } catch (e) {}
-      try {
-        const r3 = localStorage.getItem(ACTION_QUEUE_STORAGE_KEY);
-        if (r3) q3 = JSON.parse(r3) || [];
-      } catch (e) {}
-
-      const idbQ = await idbReadOfflineKey('events');
-      const idbA = await idbReadOfflineKey('actions');
-
-      const mergedMap = new Map();
-      for (const ev of [...(Array.isArray(idbQ) ? idbQ : []), ...(Array.isArray(q1) ? q1 : [])]) {
-        if (ev && ev.id_evento) mergedMap.set(ev.id_evento, ev);
-      }
-      eventQueue = Array.from(mergedMap.values());
-      c3ActionQueue = Array.isArray(q2) ? q2 : [];
-      cloudActionQueue = [...(Array.isArray(idbA) ? idbA : []), ...(Array.isArray(q3) ? q3 : [])];
-      updateQueuePillVisual();
-    }
-
-    function persistEventQueue() {
-      try {
-        localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(eventQueue));
-        localStorage.setItem(C3_QUEUE_STORAGE_KEY, JSON.stringify(c3ActionQueue));
-        localStorage.setItem(ACTION_QUEUE_STORAGE_KEY, JSON.stringify(cloudActionQueue));
-      } catch (e) {}
-      idbWriteOfflineQueue(eventQueue, undefined, cloudActionQueue);
-      updateQueuePillVisual();
-    }
-
-    function clearStuckLocalQueue() {
-      if (!confirm('¿Vaciar los eventos pendientes en la cola local? Solo hazlo si ya verificaste que están en Google Sheets o deseas descartar envíos atascados.')) return;
-      eventQueue = [];
-      c3ActionQueue = [];
-      cloudActionQueue = [];
-      persistEventQueue();
-      toast('Cola local vaciada', 'warn');
-    }
-
-    function updateQueuePillVisual() {
-      const pill = document.getElementById('localQueuePill');
-      const txt = document.getElementById('localQueueText');
-      const btnClear = document.getElementById('btnClearLocalQueue');
-      const totalPend = eventQueue.length + c3ActionQueue.length + cloudActionQueue.length;
-      if (btnClear) btnClear.style.display = totalPend > 0 ? 'inline-block' : 'none';
-      if (!pill || !txt) return;
-      if (totalPend > 0) {
-        pill.classList.add('pending');
-        txt.textContent = `Cola: ${totalPend} pend.`;
       } else {
-        pill.classList.remove('pending');
-        txt.textContent = 'Cola: 0 OK';
+        const mapPhaseToLoc = {
+          almacen: 'almacen',
+          bodega: 'bodega',
+          piso_venta: 'piso'
+        };
+        const targetLoc = mapPhaseToLoc[phase] || 'almacen';
+        locSelect.value = targetLoc;
+        locSelect.disabled = true;
+        if (lockBadge) {
+          lockBadge.textContent = '🔒 Fase';
+          lockBadge.className = 'badge badge-info';
+        }
+      }
+
+      saveStateNow();
+      if (shouldSync) {
+        queueCloudAction({ action: 'set_phase', phase: phase });
       }
     }
 
-    function enqueueAntiDuplicateEvent(payload) {
+    function onGlobalPhaseChange() {
+      const phase = document.getElementById('cfgGlobalPhase')?.value || 'almacen';
+      applyGlobalPhaseToLocation(phase, true);
+      toast(`Fase global cambiada a: ${phase.toUpperCase()}`, 'info');
+    }
+
+    async function pushFullDataToCloud(mode = 'REPLACE') {
       const cfg = getCloudConfig();
-      const eventId = payload.id_evento || generateUniqueEventId();
-      const ev = {
-        id_evento: eventId,
-        timestamp: new Date().toISOString(),
-        usuario: sessionState.active && sessionState.name ? sessionState.name : (state.userName || 'Analista de Inventario'),
-        equipo: cfg.deviceTag || getDefaultDeviceTag(),
-        hoja_conteo: payload.hoja_conteo || getActiveSheetName(),
-        grupo_num: payload.grupo_num || state.activeGroup,
-        conteo_num: payload.conteo_num || state.activeConteo,
-        codigo_barra: payload.codigo_barra || '-',
-        codigo_stellar: payload.codigo_stellar || '',
-        producto: payload.producto || '',
-        dep: payload.dep || '',
-        grupo: payload.grupo || '',
-        subgrupo: payload.subgrupo || '',
-        ubicacion: payload.ubicacion || 'almacen',
-        cantidad: payload.cantidad ?? 0,
-        modo: payload.modo || 'add',
-        valores: payload.valores || null,
-        estado: payload.estado || 'Registrado'
-      };
-      eventQueue.push(ev);
-      persistEventQueue();
-      if (cfg.url && cfg.enabled && !isCloudSyncing) {
-        setTimeout(() => flushCloudQueues(), 120);
+      if (!cfg.url) {
+        toast('Configura primero la URL de Google Apps Script', 'warn');
+        return;
       }
-      return eventId;
-    }
-
-    function queueCloudAction(actionObj) {
-      cloudActionQueue.push({
-        _qid: actionObj._qid || generateUniqueEventId(),
-        timestamp: new Date().toISOString(),
-        ...actionObj
-      });
-      persistEventQueue();
-      const cfg = getCloudConfig();
-      if (cfg.url && cfg.enabled && !isCloudSyncing) {
-        setTimeout(() => flushCloudQueues(), 150);
+      if (!Array.isArray(state.data) || state.data.length === 0) {
+        toast('No hay datos en DATA_MAESTRO para subir', 'warn');
+        return;
       }
-    }
-
-    async function postJsonToAppsScript(url, bodyObj) {
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(bodyObj)
-      });
-      const text = await resp.text();
-      try {
-        return JSON.parse(text);
-      } catch (e) {
-        return { ok: resp.ok, raw: text };
-      }
-    }
-
-    async function flushCloudQueues() {
-      const cfg = getCloudConfig();
-      if (!cfg.url || !cfg.enabled) return;
-      if (isCloudSyncing) return;
-
-      const hasEvents = eventQueue.length > 0;
-      const hasActions = cloudActionQueue.length > 0;
-      if (!hasEvents && !hasActions) return;
-
-      isCloudSyncing = true;
-      setCloudSyncStatus('syncing', `Subiendo (${eventQueue.length + cloudActionQueue.length})...`);
 
       try {
-        if (hasEvents) {
-          const batch = eventQueue.slice(0, 80);
-          const res = await postJsonToAppsScript(cfg.url, {
-            action: 'batch_events',
-            deviceTag: cfg.deviceTag,
-            events: batch
+        setCloudSyncStatus('syncing', `Subiendo DATA (${state.data.length})...`);
+        const chunkSize = 800;
+        for (let i = 0; i < state.data.length; i += chunkSize) {
+          const chunk = state.data.slice(i, i + chunkSize);
+          const payload = {
+            action: 'upload_data_maestro',
+            mode: i === 0 ? mode : 'APPEND',
+            items: chunk,
+            device_tag: cfg.deviceTag
+          };
+          const resp = await fetch(cfg.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
           });
-          if (res && res.ok) {
-            const ackSet = new Set(Array.isArray(res.ackIds) ? res.ackIds : batch.map(x => x.id_evento));
-            for (const id of ackSet) ackedEventIds.add(id);
-            eventQueue = eventQueue.filter(ev => !ackSet.has(ev.id_evento));
-            persistEventQueue();
-          } else {
-            throw new Error(res?.error || 'Error en batch_events');
+          const resJson = await resp.json();
+          if (!resJson || !resJson.ok) {
+            throw new Error(resJson?.error || 'Error subiendo lote de DATA_MAESTRO');
           }
         }
-
-        if (hasActions) {
-          const remainingActions = [];
-          for (const act of cloudActionQueue) {
-            const res = await postJsonToAppsScript(cfg.url, act);
-            if (!res || !res.ok) {
-              remainingActions.push(act);
-            }
-          }
-          cloudActionQueue = remainingActions;
-          persistEventQueue();
-        }
-
         setCloudSyncStatus('ok', 'Nube San Diego: OK');
+        toast(`DATA_MAESTRO (${state.data.length.toLocaleString('es-VE')} SKUs) subida a Google Sheets`, 'success');
       } catch (err) {
-        setCloudSyncStatus('error', 'Sin red — Cola local');
-      } finally {
-        isCloudSyncing = false;
-        updateQueuePillVisual();
+        setCloudSyncStatus('error', 'Error subida DATA');
+        toast('Error al subir DATA_MAESTRO: ' + err.message, 'danger');
       }
     }
 
@@ -6342,297 +6165,447 @@
         return;
       }
       try {
-        setCloudSyncStatus('syncing', 'Cargando DATA...');
+        setCloudSyncStatus('syncing', 'Descargando DATA...');
         const sep = cfg.url.includes('?') ? '&' : '?';
-        const url = `${cfg.url}${sep}action=get_data&_t=${Date.now()}`;
-        const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
-        const json = await resp.json();
-        if (json && json.ok && Array.isArray(json.data)) {
-          state.data = json.data.map(d => ({
-            stellar: padStellar6(d.stellar || d.codigo_stellar),
-            barcode: normCode(d.barcode || d.codigo_barra) || '-',
-            product: String(d.product || d.producto || '').trim(),
-            dept: String(d.dept || d.departamento || '').trim(),
-            group: String(d.group || d.grupo || '').trim(),
-            subgroup: String(d.subgroup || d.sub_grupo || '').trim()
-          })).filter(d => d.stellar || d.product);
+        const resp = await fetch(`${cfg.url}${sep}action=get_data_maestro&_t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        const data = await resp.json();
+        if (data && data.ok && Array.isArray(data.items) && data.items.length > 0) {
+          state.data = data.items.map(it => ({
+            stellar: padStellar6(it.stellar || it.codigo_stellar || ''),
+            barcode: normCode(it.barcode || it.codigo_barra || '') || '-',
+            product: String(it.product || it.producto || '').trim(),
+            dept: String(it.dept || it.departamento || '').trim(),
+            group: String(it.group || it.grupo || '').trim(),
+            subgroup: String(it.subgroup || it.sub_grupo || '').trim()
+          })).filter(it => it.stellar || it.product);
           deduplicateDataMaestro();
           rebuildDataIndexes();
           saveStateNow(true);
           renderDataTable();
           updateAllCounters();
           setCloudSyncStatus('ok', 'Nube San Diego: OK');
-          if (showToast) toast(`DATA_MAESTRO cargada: ${state.data.length.toLocaleString('es-VE')} SKUs`, 'success');
+          if (showToast) toast(`Catálogo DATA_MAESTRO cargado (${state.data.length.toLocaleString('es-VE')} SKUs)`, 'success');
+        } else {
+          setCloudSyncStatus('ok', 'Nube San Diego: OK');
+          if (showToast) toast('La pestaña DATA_MAESTRO en Sheets está vacía', 'warn');
         }
       } catch (err) {
-        setCloudSyncStatus('error', 'Error cargando DATA');
+        setCloudSyncStatus('error', 'Error catálogo');
         if (showToast) toast('Error al descargar DATA_MAESTRO: ' + err.message, 'danger');
       }
     }
 
-    async function pushFullDataToCloud(mode = 'REPLACE') {
-      const cfg = getCloudConfig();
-      if (!cfg.url) {
-        toast('Configura primero la URL de Google Apps Script', 'warn');
-        return;
-      }
-      if (!Array.isArray(state.data) || state.data.length === 0) {
-        toast('DATA_MAESTRO está vacía', 'warn');
-        return;
-      }
-      try {
-        setCloudSyncStatus('syncing', `Subiendo DATA (${state.data.length})...`);
-        const chunkSize = 500;
-        for (let i = 0; i < state.data.length; i += chunkSize) {
-          const partMode = (i === 0 && mode === 'REPLACE') ? 'REPLACE' : 'APPEND';
-          const chunk = state.data.slice(i, i + chunkSize);
-          const res = await postJsonToAppsScript(cfg.url, {
-            action: 'sync_data',
-            mode: partMode,
-            items: chunk
-          });
-          if (!res || !res.ok) throw new Error(res?.error || 'Error subiendo DATA');
-        }
-        setCloudSyncStatus('ok', 'Nube San Diego: OK');
-        toast(`DATA_MAESTRO subida a Google Sheets (${state.data.length.toLocaleString('es-VE')} SKUs)`, 'success');
-      } catch (err) {
-        setCloudSyncStatus('error', 'Error subiendo DATA');
-        toast('Error al subir DATA_MAESTRO: ' + err.message, 'danger');
-      }
+    function normCloudBarcode(bc) {
+      const s = normCode(bc);
+      if (!s || s === '-') return '';
+      return s;
     }
 
-    async function pullLiveStateFromCloud() {
+    async function syncWithCloudNow(forcePullData = false) {
       const cfg = getCloudConfig();
       if (!cfg.url || !cfg.enabled) return;
       if (isCloudSyncing) return;
-
-      // Si hay eventos locales pendientes por subir, primero subirlos para no pisar conteos locales
-      if (eventQueue.length > 0 || cloudActionQueue.length > 0) {
-        await flushCloudQueues();
-      }
-
       isCloudSyncing = true;
-      setCloudSyncStatus('syncing', 'Sincronizando...');
+
+      const hasPendingUploads = eventQueue.length > 0 || Object.keys(c3PendingMap).length > 0 || pendingActionsList.length > 0;
+      setCloudSyncStatus('syncing', hasPendingUploads ? `Subiendo (${eventQueue.length})...` : 'Sincronizando...');
+
       try {
-        const sep = cfg.url.includes('?') ? '&' : '?';
-        const includeDataParam = state.data.length === 0 ? '&includeData=1' : '';
-        const url = `${cfg.url}${sep}action=pull_all${includeDataParam}&_t=${Date.now()}`;
-        const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
-        const json = await resp.json();
+        const eventsToSend = eventQueue.slice(0, 120);
+        const c3ToSend = Object.values(c3PendingMap);
+        const actionsToSend = pendingActionsList.slice();
 
-        if (!json || !json.ok) {
-          throw new Error(json?.error || 'Respuesta inválida');
-        }
+        if (eventsToSend.length > 0 || c3ToSend.length > 0 || actionsToSend.length > 0) {
+          const postBody = {
+            action: 'sync_batch',
+            events: eventsToSend,
+            conteo3: c3ToSend,
+            actions: actionsToSend,
+            device_tag: cfg.deviceTag,
+            usuario: (sessionState.active && sessionState.name) ? sessionState.name : (state.userName || 'Analista de Inventario')
+          };
 
-        const hasPendingDataAction = Array.isArray(cloudActionQueue) && cloudActionQueue.some(a =>
-          a && (a.action === 'upsert_data_item' || a.action === 'delete_data_item' || a.action === 'clear_data')
-        );
-        if (!hasPendingDataAction && Array.isArray(json.data) && json.data.length > 0) {
-          state.data = json.data.map(d => ({
-            stellar: padStellar6(d.stellar || d.codigo_stellar),
-            barcode: normCode(d.barcode || d.codigo_barra) || '-',
-            product: String(d.product || d.producto || '').trim(),
-            dept: String(d.dept || d.departamento || '').trim(),
-            group: String(d.group || d.grupo || '').trim(),
-            subgroup: String(d.subgroup || d.sub_grupo || '').trim()
-          })).filter(d => d.stellar || d.product);
-          deduplicateDataMaestro();
-          rebuildDataIndexes();
-          saveStateNow(true);
-        }
-
-        if (json.sheets && typeof json.sheets === 'object') {
-          purgeExpiredTombstones();
-          const pendingBySheet = {};
-          for (const ev of eventQueue) {
-            const s = ev.hoja_conteo;
-            if (!pendingBySheet[s]) pendingBySheet[s] = [];
-            pendingBySheet[s].push(ev);
+          const postResp = await fetch(cfg.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(postBody)
+          });
+          const postJson = await postResp.json();
+          if (!postJson || !postJson.ok) {
+            throw new Error(postJson?.error || 'Error en respuesta POST de Apps Script');
           }
 
-          for (const sName of ALL_GROUP_SHEETS) {
-            if (!Array.isArray(json.sheets[sName])) continue;
-            const localList = state.sheets[sName] || [];
-            const localByKey = new Map();
-            for (const lr of localList) {
-              const k = padStellar6(lr.stellar) ? `ST:${padStellar6(lr.stellar)}` : `BC:${normCode(lr.barcode)}`;
-              if (k) localByKey.set(k, lr);
+          const ackSet = new Set(Array.isArray(postJson.ackIds) ? postJson.ackIds : []);
+          if (ackSet.size > 0) {
+            eventQueue = eventQueue.filter(ev => !ackSet.has(ev.event_id));
+            for (const ev of state.bitacora) {
+              if (ev.eventId && ackSet.has(ev.eventId) && !ev.detail.includes('[☁️ OK]')) {
+                ev.detail = (ev.detail ? ev.detail + ' ' : '') + '[☁️ OK]';
+              }
+            }
+          }
+
+          const ackC3Set = new Set(Array.isArray(postJson.ackC3) ? postJson.ackC3 : []);
+          for (const stCode of ackC3Set) {
+            delete c3PendingMap[stCode];
+          }
+
+          const ackActSet = new Set(Array.isArray(postJson.ackActions) ? postJson.ackActions : []);
+          if (ackActSet.size > 0) {
+            pendingActionsList = pendingActionsList.filter(a => !ackActSet.has(a.action_id));
+          }
+
+          persistEventQueue();
+        }
+
+        const sep = cfg.url.includes('?') ? '&' : '?';
+        const includeDataParam = (forcePullData || !state.data || state.data.length === 0) ? '&include_data=1' : '';
+        const pullUrl = `${cfg.url}${sep}action=pull_state${includeDataParam}&_t=${Date.now()}`;
+        const pullResp = await fetch(pullUrl, { method: 'GET', cache: 'no-store' });
+        const pullJson = await pullResp.json();
+
+        if (!pullJson || !pullJson.ok) {
+          throw new Error(pullJson?.error || 'Error en respuesta GET de Apps Script');
+        }
+
+        if (pullJson.global_phase && pullJson.global_phase !== state.globalPhase) {
+          applyGlobalPhaseToLocation(pullJson.global_phase, false);
+        }
+
+        if (Array.isArray(pullJson.data_maestro) && pullJson.data_maestro.length > 0) {
+          const incomingData = pullJson.data_maestro.map(it => ({
+            stellar: padStellar6(it.stellar || it.codigo_stellar || ''),
+            barcode: normCode(it.barcode || it.codigo_barra || '') || '-',
+            product: String(it.product || it.producto || '').trim(),
+            dept: String(it.dept || it.departamento || '').trim(),
+            group: String(it.group || it.grupo || '').trim(),
+            subgroup: String(it.subgroup || it.sub_grupo || '').trim()
+          })).filter(it => it.stellar || it.product);
+
+          if (incomingData.length > 0) {
+            state.data = incomingData;
+            deduplicateDataMaestro();
+            rebuildDataIndexes();
+          }
+        }
+
+        if (Array.isArray(pullJson.tombstones)) {
+          for (const tb of pullJson.tombstones) {
+            if (!tb || !tb.hoja) continue;
+            const ts = Number(tb.deleted_at) || Date.now();
+            if (tb.scope === 'ALL') {
+              deletedTombstones.set(`${tb.hoja}|ALL`, Math.max(deletedTombstones.get(`${tb.hoja}|ALL`) || 0, ts));
+            } else {
+              recordDeletedTombstone(tb.hoja, tb.codigo_stellar, tb.codigo_barra, ts);
+            }
+          }
+        }
+
+        if (pullJson.sheets && typeof pullJson.sheets === 'object') {
+          const activeEditingEl = document.activeElement;
+          const activeEditingRowId = activeEditingEl?.id?.startsWith('qty-')
+            ? activeEditingEl.id.split('-')[1]
+            : null;
+
+          for (const sheetName of ALL_GROUP_SHEETS) {
+            const cloudRows = Array.isArray(pullJson.sheets[sheetName]) ? pullJson.sheets[sheetName] : [];
+            const localRows = Array.isArray(state.sheets[sheetName]) ? state.sheets[sheetName] : [];
+            const nowMs = Date.now();
+
+            const pendingBySku = new Map();
+            for (const qEv of eventQueue) {
+              if (qEv.hoja_conteo !== sheetName) continue;
+              const k = padStellar6(qEv.codigo_stellar) ? `ST:${padStellar6(qEv.codigo_stellar)}` : `BC:${normCloudBarcode(qEv.codigo_barra)}`;
+              if (!k || k === 'BC:') continue;
+              const locFront = locCloudToFrontend(qEv.ubicacion);
+              const cur = pendingBySku.get(k) || { almacen: 0, bodega: 0, piso: 0, merma: 0 };
+              if (qEv.modo === 'set' && qEv.valores) {
+                cur.almacen = numVal(qEv.valores.almacen);
+                cur.bodega = numVal(qEv.valores.bodega);
+                cur.piso = numVal(qEv.valores.piso_venta ?? qEv.valores.piso);
+                cur.merma = numVal(qEv.valores.merma);
+              } else {
+                cur[locFront] = round4(numVal(cur[locFront]) + numVal(qEv.cantidad));
+              }
+              pendingBySku.set(k, cur);
             }
 
-            const mergedList = [];
+            const localBySku = new Map();
+            for (const lr of localRows) {
+              const k = padStellar6(lr.stellar) ? `ST:${padStellar6(lr.stellar)}` : `BC:${normCloudBarcode(lr.barcode)}`;
+              if (k && k !== 'BC:') localBySku.set(k, lr);
+            }
+
+            const merged = [];
             const seenKeys = new Set();
 
-            for (const cr of json.sheets[sName]) {
-              const st = padStellar6(cr.stellar || cr.codigo_stellar);
-              const bc = normCode(cr.barcode || cr.codigo_barra) || '-';
-              if (isRowRecentlyDeleted(sName, st, bc, Number(cr.updated_at || 0))) {
+            for (const cr of cloudRows) {
+              const cSt = padStellar6(cr.codigo_stellar || cr.stellar || '');
+              const cBc = normCloudBarcode(cr.codigo_barra || cr.barcode || '');
+              const k = cSt ? `ST:${cSt}` : (cBc ? `BC:${cBc}` : '');
+              if (!k) continue;
+              const cUpdatedAt = Number(cr.updated_at) || 0;
+              if (isDeletedTombstone(sheetName, cSt, cBc, cUpdatedAt)) {
                 continue;
               }
-              const key = st ? `ST:${st}` : `BC:${bc}`;
-              if (!st && (!bc || bc === '-')) continue;
-              if (seenKeys.has(key)) continue;
-              seenKeys.add(key);
+              seenKeys.add(k);
 
-              const master = lookupMaster(st) || lookupMaster(bc);
-              const existingLocal = localByKey.get(key);
-              const isEditingThisRow = Boolean(
-                existingLocal &&
-                (existingLocal._awaitingQty || (existingLocal._localTouchedAt && (Date.now() - existingLocal._localTouchedAt < 4000)))
+              const existingLocal = localBySku.get(k);
+              const pend = pendingBySku.get(k);
+
+              const isBeingTypedNow = existingLocal && (
+                existingLocal._awaitingQty === true ||
+                existingLocal.id === activeEditingRowId ||
+                (existingLocal._localTouchedAt && (nowMs - existingLocal._localTouchedAt) < 2500)
               );
 
-              if (isEditingThisRow) {
-                mergedList.push(existingLocal);
+              if (isBeingTypedNow) {
+                merged.push(existingLocal);
                 continue;
               }
 
-              mergedList.push({
+              const baseAlm = round4(numVal(cr.almacen) + (pend ? pend.almacen : 0));
+              const baseBod = round4(numVal(cr.bodega) + (pend ? pend.bodega : 0));
+              const basePiso = round4(numVal(cr.piso_venta ?? cr.piso) + (pend ? pend.piso : 0));
+              const baseMerma = round4(numVal(cr.merma) + (pend ? pend.merma : 0));
+
+              const masterMatch = lookupMaster(cSt || cBc);
+              const effStellar = cSt || (masterMatch ? padStellar6(masterMatch.stellar) : '');
+              const effBarcode = cBc || (masterMatch ? masterMatch.barcode : '') || '-';
+              const effProduct = String(cr.producto || cr.product || '').trim()
+                || (masterMatch ? masterMatch.product : '')
+                || (effStellar ? `ITEM STELLAR ${effStellar}` : `PROVISIONAL [${effBarcode}]`);
+              const effDept = String(cr.dep || cr.dept || '').trim() || (masterMatch ? masterMatch.dept : '') || (effStellar ? '' : 'PROVISIONAL');
+              const effGroup = String(cr.grupo || cr.group || '').trim() || (masterMatch ? masterMatch.group : '');
+              const effSub = String(cr.subgrupo || cr.subgroup || '').trim() || (masterMatch ? masterMatch.subgroup : '');
+
+              merged.push({
                 id: existingLocal?.id || uid(),
-                stellar: st || (master ? padStellar6(master.stellar) : ''),
-                barcode: bc !== '-' ? bc : (master ? master.barcode : '-'),
-                product: (master && master.product) ? master.product : (cr.product || cr.producto || (st ? `ITEM STELLAR ${st}` : `PROVISIONAL [${bc}]`)),
-                dept: (master && master.dept) ? master.dept : (cr.dept || cr.dep || ''),
-                group: (master && master.group) ? master.group : (cr.group || cr.grupo || ''),
-                subgroup: (master && master.subgroup) ? master.subgroup : (cr.subgroup || cr.subgrupo || ''),
-                almacen: round4(numVal(cr.almacen)),
-                bodega: round4(numVal(cr.bodega)),
-                piso: round4(numVal(cr.piso ?? cr.piso_venta)),
-                merma: round4(numVal(cr.merma)),
-                estado: st || master ? 'Sincronizado' : 'Provisional'
+                stellar: effStellar,
+                barcode: effBarcode,
+                product: effProduct,
+                dept: effDept,
+                group: effGroup,
+                subgroup: effSub,
+                almacen: baseAlm,
+                bodega: baseBod,
+                piso: basePiso,
+                merma: baseMerma,
+                estado: effStellar ? 'Sincronizado' : (cr.estado || 'Provisional')
               });
             }
 
-            // Reaplicar eventos aún no confirmados en eventQueue para esta hoja
-            const sPending = pendingBySheet[sName] || [];
-            for (const ev of sPending) {
-              const st = padStellar6(ev.codigo_stellar);
-              const bc = normCode(ev.codigo_barra) || '-';
-              const key = st ? `ST:${st}` : `BC:${bc}`;
-              let target = mergedList.find(item => {
-                const ik = padStellar6(item.stellar) ? `ST:${padStellar6(item.stellar)}` : `BC:${normCode(item.barcode)}`;
-                return ik === key;
-              });
-              if (!target) {
-                const master = lookupMaster(st) || lookupMaster(bc);
-                target = {
-                  id: uid(),
-                  stellar: st,
-                  barcode: bc,
-                  product: ev.producto || (master ? master.product : (st ? `ITEM STELLAR ${st}` : `PROVISIONAL [${bc}]`)),
-                  dept: ev.dep || (master ? master.dept : ''),
-                  group: ev.grupo || (master ? master.group : ''),
-                  subgroup: ev.subgrupo || (master ? master.subgroup : ''),
-                  almacen: 0, bodega: 0, piso: 0, merma: 0,
-                  estado: st || master ? 'Sincronizado' : 'Provisional'
-                };
-                mergedList.unshift(target);
-              }
-              const fLoc = locCloudToFrontend(ev.ubicacion);
-              if (ev.modo === 'set' && ev.valores) {
-                target.almacen = round4(numVal(ev.valores.almacen));
-                target.bodega = round4(numVal(ev.valores.bodega));
-                target.piso = round4(numVal(ev.valores.piso_venta));
-                target.merma = round4(numVal(ev.valores.merma));
-              } else {
-                target[fLoc] = Math.max(0, round4(numVal(target[fLoc]) + numVal(ev.cantidad)));
+            for (const lr of localRows) {
+              const lSt = padStellar6(lr.stellar);
+              const lBc = normCloudBarcode(lr.barcode);
+              const k = lSt ? `ST:${lSt}` : (lBc ? `BC:${lBc}` : '');
+              if (!k || seenKeys.has(k)) continue;
+              const isRecentLocal = lr._awaitingQty === true ||
+                lr.id === activeEditingRowId ||
+                (lr._localTouchedAt && (nowMs - lr._localTouchedAt) < 12000) ||
+                pendingBySku.has(k);
+              if (isRecentLocal) {
+                merged.unshift(lr);
               }
             }
 
-            state.sheets[sName] = mergedList;
-            deduplicateSheetRows(sName);
+            state.sheets[sheetName] = merged;
+            deduplicateSheetRows(sheetName);
           }
         }
 
-        if (json.conteo3 && typeof json.conteo3 === 'object') {
-          for (const [rawSt, c3Obj] of Object.entries(json.conteo3)) {
-            const st = padStellar6(rawSt);
-            if (!st || !c3Obj) continue;
-            state.conteo3[st] = {
-              almacen: (c3Obj.almacen === '' || c3Obj.almacen === null || c3Obj.almacen === undefined) ? null : numVal(c3Obj.almacen),
-              bodega: (c3Obj.bodega === '' || c3Obj.bodega === null || c3Obj.bodega === undefined) ? null : numVal(c3Obj.bodega),
-              piso: (c3Obj.piso_venta === '' || c3Obj.piso_venta === null || c3Obj.piso_venta === undefined) ? ((c3Obj.piso === '' || c3Obj.piso === null || c3Obj.piso === undefined) ? null : numVal(c3Obj.piso)) : numVal(c3Obj.piso_venta),
-              merma: (c3Obj.merma === '' || c3Obj.merma === null || c3Obj.merma === undefined) ? null : numVal(c3Obj.merma)
+        if (pullJson.conteo3 && typeof pullJson.conteo3 === 'object') {
+          for (const [stCode, vals] of Object.entries(pullJson.conteo3)) {
+            const st6 = padStellar6(stCode);
+            if (!st6 || c3PendingMap[st6]) continue;
+            state.conteo3[st6] = {
+              almacen: (vals.almacen === '' || vals.almacen === null || vals.almacen === undefined) ? null : Number(vals.almacen),
+              bodega: (vals.bodega === '' || vals.bodega === null || vals.bodega === undefined) ? null : Number(vals.bodega),
+              piso: (vals.piso_venta ?? vals.piso) === '' || (vals.piso_venta ?? vals.piso) === null || (vals.piso_venta ?? vals.piso) === undefined ? null : Number(vals.piso_venta ?? vals.piso),
+              merma: (vals.merma === '' || vals.merma === null || vals.merma === undefined) ? null : Number(vals.merma)
             };
           }
         }
 
-        lastPullTime = Date.now();
-        saveStateNow();
-        updateAllCounters();
+        saveStateNow(Array.isArray(pullJson.data_maestro) && pullJson.data_maestro.length > 0);
+        renderAll();
 
-        // No re-renderizar la tabla activa si el usuario está escribiendo una cantidad en una celda
-        const activeEl = document.activeElement;
-        const isEditingCell = activeEl && activeEl.classList && activeEl.classList.contains('cell-input');
-        const hasAwaitingRow = (state.sheets[getActiveSheetName()] || []).some(r => r._awaitingQty);
-        if (document.getElementById('tab-toma')?.classList.contains('active') && !isEditingCell && !hasAwaitingRow) {
-          renderActiveSheetTable();
+        const remaining = eventQueue.length + Object.keys(c3PendingMap).length + pendingActionsList.length;
+        if (remaining > 0) {
+          setCloudSyncStatus('syncing', `Pendientes: ${remaining}`);
+        } else {
+          setCloudSyncStatus('ok', 'Nube San Diego: OK');
         }
-        if (document.getElementById('tab-consolidado')?.classList.contains('active')) {
-          renderConsolidado4Grupos();
-        }
-        if (document.getElementById('tab-consolidado-total')?.classList.contains('active') && !isEditingCell) {
-          renderConsolidadoTotalC3();
-        }
-        if (document.getElementById('tab-carga')?.classList.contains('active')) {
-          renderCargaStellar();
-        }
-
-        setCloudSyncStatus('ok', 'Nube San Diego: OK');
       } catch (err) {
-        setCloudSyncStatus('error', 'Sin conexión — Local OK');
+        console.warn('Sync error:', err);
+        setCloudSyncStatus('error', 'Sin conexión (Offline)');
       } finally {
         isCloudSyncing = false;
       }
     }
 
-    async function manualCloudSyncNow() {
+    function manualCloudSyncNow() {
       const cfg = getCloudConfig();
       if (!cfg.url) {
         openCloudConfigModal();
         return;
       }
-      await flushCloudQueues();
-      await pullLiveStateFromCloud();
-      toast('Sincronizado con Sede San Diego', 'success');
+      cfg.enabled = true;
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+      startCloudPolling();
+      syncWithCloudNow(!state.data || state.data.length === 0);
     }
 
-    function startCloudSyncLoop() {
-      clearInterval(cloudSyncTimer);
-      const cfg = getCloudConfig();
-      if (!cfg.url) {
-        setCloudSyncStatus('ok', 'Nube San Diego: Lista');
+    let phoneCamStream = null;
+    let phoneCamScanning = false;
+    let phoneCamRafId = null;
+    let phoneCamFacingMode = 'environment';
+    let phoneCamDetector = null;
+    let phoneCamLastCode = '';
+    let phoneCamLastTs = 0;
+
+    function setPhoneCameraStatus(msg) {
+      const el = document.getElementById('phoneCameraStatus');
+      if (el) el.textContent = msg || '';
+    }
+
+    async function togglePhoneCameraScanner() {
+      const modal = document.getElementById('phoneCameraModal');
+      if (!modal) return;
+      if (modal.classList.contains('open')) {
+        closePhoneCameraScanner();
         return;
       }
-      if (!cfg.enabled) {
-        setCloudSyncStatus('ok', 'Nube: Pausada');
+      modal.classList.add('open');
+      await startPhoneCameraStream();
+    }
+
+    async function startPhoneCameraStream() {
+      stopPhoneCameraStreamOnly();
+      phoneCamLastCode = '';
+      phoneCamLastTs = 0;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setPhoneCameraStatus('Este navegador no soporta acceso a cámara.');
         return;
       }
-      setCloudSyncStatus('ok', 'Nube San Diego: OK');
-      cloudSyncTimer = setInterval(() => {
-        if (!document.hidden) {
-          flushCloudQueues().then(() => pullLiveStateFromCloud());
+
+      if ('BarcodeDetector' in window) {
+        try {
+          phoneCamDetector = new window.BarcodeDetector({
+            formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'codabar', 'itf', 'qr_code']
+          });
+        } catch (e) {
+          phoneCamDetector = null;
         }
-      }, 5000);
+      } else {
+        phoneCamDetector = null;
+      }
+
+      if (!phoneCamDetector) {
+        setPhoneCameraStatus('BarcodeDetector no disponible en este navegador. Usa lector externo o escribe el código.');
+        return;
+      }
+
+      try {
+        setPhoneCameraStatus('Iniciando cámara...');
+        phoneCamStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: phoneCamFacingMode } },
+          audio: false
+        });
+        const videoEl = document.getElementById('phoneCameraVideo');
+        if (!videoEl) return;
+        videoEl.srcObject = phoneCamStream;
+        await videoEl.play();
+        setPhoneCameraStatus('Apunta al código de barras...');
+        phoneCamScanning = true;
+        phoneCamRafId = requestAnimationFrame(scanPhoneCameraFrame);
+      } catch (err) {
+        setPhoneCameraStatus('No se pudo abrir la cámara. Verifica los permisos.');
+      }
     }
 
-    window.addEventListener('online', () => {
-      flushCloudQueues().then(() => pullLiveStateFromCloud());
-    });
+    async function scanPhoneCameraFrame() {
+      if (!phoneCamScanning || !phoneCamDetector) return;
+      const videoEl = document.getElementById('phoneCameraVideo');
+      if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+        try {
+          const barcodes = await phoneCamDetector.detect(videoEl);
+          if (barcodes && barcodes.length > 0) {
+            const rawVal = String(barcodes[0].rawValue || '').trim();
+            const now = Date.now();
+            if (rawVal && (rawVal !== phoneCamLastCode || (now - phoneCamLastTs) > 1200)) {
+              phoneCamLastCode = rawVal;
+              phoneCamLastTs = now;
+              const inp = document.getElementById('scannerInputMain');
+              if (inp) inp.value = rawVal;
+              closePhoneCameraScanner();
+              processScannerSubmit(rawVal);
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+      if (phoneCamScanning) {
+        phoneCamRafId = requestAnimationFrame(scanPhoneCameraFrame);
+      }
+    }
 
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && getCloudConfig().url && getCloudConfig().enabled) {
-        flushCloudQueues().then(() => pullLiveStateFromCloud());
+    async function switchPhoneCameraFacing() {
+      phoneCamFacingMode = phoneCamFacingMode === 'environment' ? 'user' : 'environment';
+      await startPhoneCameraStream();
+    }
+
+    function stopPhoneCameraStreamOnly() {
+      phoneCamScanning = false;
+      if (phoneCamRafId) {
+        cancelAnimationFrame(phoneCamRafId);
+        phoneCamRafId = null;
+      }
+      if (phoneCamStream) {
+        try {
+          phoneCamStream.getTracks().forEach(t => t.stop());
+        } catch (e) {}
+        phoneCamStream = null;
+      }
+      const videoEl = document.getElementById('phoneCameraVideo');
+      if (videoEl) {
+        videoEl.srcObject = null;
+      }
+    }
+
+    function closePhoneCameraScanner() {
+      stopPhoneCameraStreamOnly();
+      const modal = document.getElementById('phoneCameraModal');
+      if (modal) modal.classList.remove('open');
+      setPhoneCameraStatus('');
+    }
+
+    document.addEventListener('click', (e) => {
+      const drop = document.getElementById('scannerDropMain');
+      const inp = document.getElementById('scannerInputMain');
+      if (drop && inp && !drop.contains(e.target) && e.target !== inp) {
+        drop.classList.remove('open');
+      }
+      const sDrop = document.getElementById('sweepDropMain');
+      const sInp = document.getElementById('filterTextActive');
+      if (sDrop && sInp && !sDrop.contains(e.target) && e.target !== sInp) {
+        sDrop.classList.remove('open');
       }
     });
 
-    /* =========================================================================
-       ARRanque INICIAL
-       ========================================================================= */
     window.addEventListener('DOMContentLoaded', async () => {
+      applyCloudUrlParamsOnLoad();
       await loadState();
-      startCloudSyncLoop();
-      if (getCloudConfig().url && getCloudConfig().enabled) {
-        await flushCloudQueues();
-        await pullLiveStateFromCloud();
+      const cfg = getCloudConfig();
+      if (cfg.url && cfg.enabled) {
+        startCloudPolling();
+        if (!state.data || state.data.length === 0) {
+          await pullDataMaestroFromCloud(false);
+        }
+        syncWithCloudNow(false);
+      } else {
+        setCloudSyncStatus('ok', 'Nube San Diego: Configurar');
       }
     });
   </script>
