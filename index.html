@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Inventario San Diego — 4 Grupos &amp; Doble Conteo Stellar</title>
+  <title>Inventario de Barrido San Diego — 4 Grupos &amp; Doble Conteo Stellar</title>
   <!-- SheetJS para importar/exportar .xlsx/.xlsm; funciona 100% offline con CSV/TXT/Pegado Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -1268,7 +1268,7 @@
   <div id="sessionGateOverlay" class="session-gate-overlay">
     <div class="session-gate-card">
       <div class="session-gate-header">
-        <div class="brand-badge">SAN DIEGO 4G • TOMA FÍSICA</div>
+        <div class="brand-badge">SAN DIEGO 4G • INVENTARIO DE BARRIDO</div>
         <h2>Ingreso de Contador</h2>
         <p>Ingresa tu nombre, grupo asignado y número de conteo. Quedarán fijados durante todo el barrido.</p>
       </div>
@@ -1329,7 +1329,7 @@
     <div class="brand">
       <div class="brand-badge">SAN DIEGO 4G</div>
       <div>
-        <h1>Toma Física San Diego — 4 Grupos &amp; Doble Conteo</h1>
+        <h1>Inventario de Barrido San Diego — 4 Grupos &amp; Doble Conteo</h1>
         <span>Sede San Diego • Concurrencia 25 Equipos • UUID Anti-Duplicados • Dictado de Voz • TXT Stellar Exacto</span>
       </div>
     </div>
@@ -1369,6 +1369,7 @@
       <button id="btnToggleDataTab" class="btn btn-sm coord-only" onclick="toggleDataTabVisibility()" title="Mostrar u ocultar catálogo DATA_MAESTRO">
         📦 DATA Maestro (<span id="top-cnt-data">0</span>)
       </button>
+      <button type="button" class="btn btn-sm coord-only" onclick="openChangeMasterKeyModal()" title="Cambiar clave maestra de coordinador en Google Sheets">🔑 Clave</button>
 
       <button class="btn btn-sm coord-only" onclick="exportBackupJSON()" title="Descargar respaldo JSON">💾</button>
       <button class="btn btn-success btn-sm coord-only" onclick="exportFullExcel()" title="Exportar libro Excel consolidado de los 4 grupos">📊 Excel</button>
@@ -1469,7 +1470,10 @@
         <div class="selector-panel">
           <div class="selector-panel-title">
             <span>👥 1. Selecciona Grupo de Trabajo (4 Grupos Independientes)</span>
-            <span id="activeSheetTag" class="badge badge-info mono">Hoja: G1_Conteo_1</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span id="activeSheetTag" class="badge badge-info mono">Hoja: G1_Conteo_1</span>
+              <button type="button" id="btnToggleRoundLock" class="btn btn-sm" onclick="toggleCurrentRoundLock()" title="Cerrar o reabrir escritura en esta hoja de conteo">🔓 Ronda Abierta</button>
+            </div>
           </div>
           <div class="group-pills-row">
             <button type="button" class="grp-pill active" id="grpPill-1" onclick="selectWorkGroup(1)">
@@ -1523,6 +1527,11 @@
             <button class="btn btn-sm" onclick="addEmptyActiveRow()">➕ Fila Manual</button>
             <button class="btn btn-ghost btn-sm coord-only" onclick="clearActiveGroupSheet()">🗑️ Vaciar Hoja Actual</button>
           </div>
+        </div>
+
+        <!-- AVISO DE RONDA CERRADA POR EL COORDINADOR -->
+        <div id="lockedRoundAlertBanner" class="alert alert-danger" style="display:none; margin-bottom:10px;">
+          <div id="lockedRoundAlertText">🔒 Esta ronda de barrido fue cerrada por el Coordinador. No se permiten nuevos registros.</div>
         </div>
 
         <!-- ESTADO Y CARGA RÁPIDA DE DATA_MAESTRO PARA TODOS LOS DISPOSITIVOS -->
@@ -1790,10 +1799,10 @@
           <div>
             <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">Cruce Catálogo Base</label>
             <select id="txtFilterZero" class="select" onchange="renderCargaStellar()">
-              <option value="ALL" selected>Solo contados (Sin halar DATA Maestro)</option>
+              <option value="ALL_DATA" selected>🌐 Barrido Completo: Todo DATA_MAESTRO (no contados = ;0)</option>
+              <option value="ALL">Solo contados (Sin halar DATA Maestro)</option>
               <option value="GT0">Solo Conteo Total &gt; 0</option>
               <option value="GROUP_BASE_ZERO">Catálogo base del grupo (si aplica)</option>
-              <option value="ALL_DATA">Todo DATA_MAESTRO completo (no contados = ;0)</option>
             </select>
           </div>
           <div>
@@ -2124,6 +2133,34 @@
     </div>
   </div>
 
+  <!-- MODAL CAMBIAR CLAVE MAESTRA DE COORDINADOR -->
+  <div class="modal-backdrop" id="changeMasterKeyModal" onclick="if(event.target===this){ closeModal('changeMasterKeyModal'); }">
+    <div class="modal" style="max-width:420px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔑 Cambiar Clave Maestra</div>
+          <div class="card-subtitle">Actualiza la clave de supervisor directamente en Google Apps Script.</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="closeModal('changeMasterKeyModal')">✖</button>
+      </div>
+      <div style="display:grid; gap:10px;">
+        <div>
+          <label style="font-size:12px; font-weight:700;">Clave Actual *</label>
+          <input id="currentMasterKeyInput" class="input mono" type="password" style="width:100%;" placeholder="Clave maestra actual..." />
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:700;">Nueva Clave Maestra (mín. 4 caracteres) *</label>
+          <input id="newMasterKeyInput" class="input mono" type="password" style="width:100%;" placeholder="Nueva clave maestra..." onkeydown="if(event.key==='Enter'){ submitChangeMasterKey(); }" />
+        </div>
+        <div id="changeKeyError" style="display:none; color:var(--danger); font-size:12px; font-weight:700;"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn" onclick="closeModal('changeMasterKeyModal')">Cancelar</button>
+        <button type="button" id="btnSubmitChangeKey" class="btn btn-primary" onclick="submitChangeMasterKey()">💾 Guardar Nueva Clave</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL SALIDA CONTROLADA (VERIFICA CERO PENDIENTES POR SUBIR) -->
   <div class="modal-backdrop" id="controlledLogoutModal" onclick="if(event.target===this){ closeModal('controlledLogoutModal'); }">
     <div class="modal" style="max-width:460px;">
@@ -2202,6 +2239,7 @@
       soundEnabled: true,
       dark: false,
       deviceUiMode: 'phone',
+      lockedRounds: [],     // ['G1_Conteo_1', ...]
       data: [],             // { stellar, barcode, product, dept, group, subgroup }
       sheets: createEmptySheetsMap(), // { G1_Conteo_1: [...], ... }
       conteo3: {},          // { [stellar]: { almacen: null|num, bodega: null|num, piso: null|num, merma: null|num } }
@@ -2829,6 +2867,9 @@
           chipConteo.classList.toggle('chip-c2', c === 2);
         }
       }
+      if (typeof updateLockedRoundVisuals === 'function') {
+        updateLockedRoundVisuals();
+      }
     }
 
     /* =========================================================================
@@ -3016,6 +3057,12 @@
       }
 
       const sheetName = getActiveSheetName();
+      if (!sessionState.isCoordinator && Array.isArray(state.lockedRounds) && state.lockedRounds.includes(sheetName)) {
+        if (input) input.value = '';
+        playScanBeep('provisional');
+        toast(`🔒 La ronda ${sheetName} está cerrada por el Coordinador. No se permiten más registros.`, 'error');
+        return;
+      }
       const activeList = getActiveSheetList();
       const matches = [];
 
@@ -3661,15 +3708,42 @@
 
       if (!row) return;
 
-      // Soporta números positivos (ej. "15" o "+15" -> suma) y negativos (ej. "-5" -> resta)
-      const cleaned = raw.replace(/,/g, '.');
-      const parsedDelta = parseFloat(cleaned);
+      // Bloqueo si la ronda está cerrada por el Coordinador
+      if (!sessionState.isCoordinator && Array.isArray(state.lockedRounds) && state.lockedRounds.includes(sheetName)) {
+        inputEl.value = base === 0 ? '' : String(base);
+        playScanBeep('provisional');
+        toast(`🔒 La ronda ${sheetName} está cerrada. Edición bloqueada.`, 'error');
+        if (returnToScanner) focusScannerInput(false);
+        return;
+      }
+
+      // Escudo anti-escaneo de código de barras dentro de la casilla de cantidad (8+ dígitos continuos)
+      const digitsOnly = raw.replace(/\s+/g, '');
+      if (/^[+-]?\d{8,}$/.test(digitsOnly)) {
+        inputEl.value = base === 0 ? '' : String(base);
+        playScanBeep('provisional');
+        toast('⛔ Código de barras detectado en casilla de cantidad. No se sumó.', 'error');
+        if (returnToScanner) focusScannerInput(false);
+        return;
+      }
+
+      // Calculadora rápida de bultos (ej. "12*24+6", "8x12", "-2*6") + números simples
+      const parsedDelta = evalSafeQtyExpression(raw);
 
       if (isNaN(parsedDelta) || parsedDelta === 0) {
         inputEl.value = base === 0 ? '' : String(base);
         if (returnToScanner) {
           focusScannerInput(false);
         }
+        return;
+      }
+
+      // Limite de seguridad contra errores de tipeo extremos (> 50,000 unidades en una sola operación)
+      if (Math.abs(parsedDelta) > 50000) {
+        inputEl.value = base === 0 ? '' : String(base);
+        playScanBeep('provisional');
+        toast('⛔ Cantidad excesiva (> 50.000 und). Verifica el valor ingresado.', 'error');
+        if (returnToScanner) focusScannerInput(false);
         return;
       }
 
@@ -4127,8 +4201,17 @@
       const q = (document.getElementById('filterConsSearch')?.value || '').trim().toLowerCase();
 
       const sumTotalUnits = rows.reduce((acc, r) => acc + (typeof r.totalDef === 'number' ? r.totalDef : 0), 0);
+      const totalCatalogSkus = state.data.length;
+      const countedCatalogSkus = rows.filter(r => !r.isProvisional && (r.totalC1 > 0 || r.totalC2 > 0 || (typeof r.totalDef === 'number' && r.totalDef > 0))).length;
+      const uncountedCatalogSkus = Math.max(0, totalCatalogSkus - countedCatalogSkus);
+      const coveragePct = totalCatalogSkus > 0 ? Math.min(100, (countedCatalogSkus / totalCatalogSkus) * 100).toFixed(1) : '0.0';
 
       document.getElementById('kpi-consolidado-grid').innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Avance del Barrido</div>
+          <div class="kpi-val" style="color:var(--primary);">${coveragePct}%</div>
+          <div class="kpi-sub">${countedCatalogSkus.toLocaleString('es-VE')} / ${totalCatalogSkus.toLocaleString('es-VE')} SKUs (${uncountedCatalogSkus.toLocaleString('es-VE')} en 0)</div>
+        </div>
         <div class="kpi">
           <div class="kpi-label">SKUs Únicos (4 Grupos)</div>
           <div class="kpi-val">${rows.length.toLocaleString('es-VE')}</div>
@@ -5416,6 +5499,15 @@
           if (data.fase_activa) {
             applyGlobalPhaseToLocation(data.fase_activa, false);
           }
+          if (Array.isArray(data.locked_rounds)) {
+            const prevLocked = JSON.stringify(state.lockedRounds || []);
+            const nextLocked = JSON.stringify(data.locked_rounds);
+            if (prevLocked !== nextLocked) {
+              state.lockedRounds = data.locked_rounds;
+              saveStateNow();
+              updateLockedRoundVisuals();
+            }
+          }
 
           if (Array.isArray(data.deleted_items)) {
             for (const del of data.deleted_items) {
@@ -5483,7 +5575,12 @@
           const remoteDataCount = Number(data.data_count) || 0;
           const remoteDataSig = String(data.data_sig || '');
           if (remoteDataCount > 0 && !isSyncingDataCloud && (remoteDataSig !== localDataSig || state.data.length === 0)) {
-            pullDataMaestroFromCloud(state.data.length === 0);
+            const dataJitterMs = state.data.length === 0 ? 0 : Math.floor(Math.random() * 3500);
+            setTimeout(() => {
+              if (!isSyncingDataCloud && (remoteDataSig !== localDataSig || state.data.length === 0)) {
+                pullDataMaestroFromCloud(state.data.length === 0);
+              }
+            }, dataJitterMs);
           } else if (remoteDataCount === 0) {
             if (localDataSig && remoteDataSig !== localDataSig) {
               localDataSig = remoteDataSig;
@@ -7137,6 +7234,175 @@
         startCamera();
       };
     })();
+
+    /* =========================================================================
+       MEJORAS EXCLUSIVAS DE BARRIDO: CALCULADORA BULTOS, CIERRE RONDAS Y CLAVE
+       ========================================================================= */
+    function evalSafeQtyExpression(rawInput) {
+      if (rawInput === null || rawInput === undefined) return NaN;
+      let expr = String(rawInput).trim().replace(/,/g, '.').replace(/[xX×]/g, '*');
+      if (!expr) return NaN;
+      // Solo permitir dígitos, operadores aritméticos básicos y paréntesis
+      if (!/^[0-9+\-*/().\s]+$/.test(expr)) return NaN;
+      // Evitar operadores consecutivos inválidos como ** o //
+      if (/[*/]{2,}/.test(expr)) return NaN;
+      try {
+        const fn = new Function('return (' + expr + ');');
+        const val = Number(fn());
+        if (!Number.isFinite(val)) return NaN;
+        return +(val.toFixed(4));
+      } catch (e) {
+        return NaN;
+      }
+    }
+
+    function updateLockedRoundVisuals() {
+      const sheetName = getActiveSheetName();
+      const lockedList = Array.isArray(state.lockedRounds) ? state.lockedRounds : [];
+      const isLocked = lockedList.includes(sheetName);
+
+      const btn = document.getElementById('btnToggleRoundLock');
+      if (btn) {
+        if (isLocked) {
+          btn.className = 'btn btn-danger btn-sm';
+          btn.textContent = '🔒 Ronda Cerrada (Abrir)';
+        } else {
+          btn.className = 'btn btn-sm';
+          btn.textContent = '🔓 Ronda Abierta (Cerrar)';
+        }
+      }
+
+      const banner = document.getElementById('lockedRoundAlertBanner');
+      const bannerTxt = document.getElementById('lockedRoundAlertText');
+      if (banner && bannerTxt) {
+        if (isLocked && !sessionState.isCoordinator) {
+          bannerTxt.innerHTML = `🔒 <strong>RONDA CERRADA POR EL COORDINADOR:</strong> La hoja <code>${escapeHtml(sheetName)}</code> ya finalizó su barrido y no admite nuevos registros.`;
+          banner.style.display = 'flex';
+        } else {
+          banner.style.display = 'none';
+        }
+      }
+    }
+
+    async function toggleCurrentRoundLock() {
+      if (!sessionState.isCoordinator || !sessionMasterKey) {
+        toast('Se requiere sesión de Coordinador para cerrar o abrir rondas.', 'warn');
+        return;
+      }
+      if (!cloudEnabled || !cloudUrl) {
+        toast('Configura primero la conexión con Google Sheets.', 'warn');
+        return;
+      }
+      const sheetName = getActiveSheetName();
+      const current = Array.isArray(state.lockedRounds) ? [...state.lockedRounds] : [];
+      const idx = current.indexOf(sheetName);
+      const willLock = idx === -1;
+
+      if (willLock) {
+        if (!confirm(`¿Cerrar la ronda ${sheetName}?\n\nLos contadores asignados a ${sheetName} ya no podrán agregar ni modificar cantidades en esta hoja.`)) {
+          return;
+        }
+        current.push(sheetName);
+      } else {
+        current.splice(idx, 1);
+      }
+
+      const btn = document.getElementById('btnToggleRoundLock');
+      if (btn) btn.disabled = true;
+      try {
+        const resp = await fetch(cloudUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'set_locked_rounds',
+            locked_rounds: current,
+            master_key: sessionMasterKey,
+            equipo: deviceTag
+          })
+        });
+        const res = await resp.json();
+        if (res && res.ok) {
+          state.lockedRounds = Array.isArray(res.locked_rounds) ? res.locked_rounds : current;
+          saveStateNow();
+          updateLockedRoundVisuals();
+          toast(willLock ? `🔒 Ronda ${sheetName} cerrada.` : `🔓 Ronda ${sheetName} reabierta.`, 'success');
+        } else {
+          toast(res?.error || 'No se pudo actualizar el estado de la ronda.', 'error');
+        }
+      } catch (e) {
+        toast('Error de red al cambiar estado de ronda.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function openChangeMasterKeyModal() {
+      const cur = document.getElementById('currentMasterKeyInput');
+      const nxt = document.getElementById('newMasterKeyInput');
+      const err = document.getElementById('changeKeyError');
+      if (cur) cur.value = sessionMasterKey || '';
+      if (nxt) nxt.value = '';
+      if (err) { err.style.display = 'none'; err.textContent = ''; }
+      document.getElementById('changeMasterKeyModal')?.classList.add('open');
+      setTimeout(() => nxt?.focus(), 60);
+    }
+
+    async function submitChangeMasterKey() {
+      const curInp = document.getElementById('currentMasterKeyInput');
+      const nxtInp = document.getElementById('newMasterKeyInput');
+      const err = document.getElementById('changeKeyError');
+      const btn = document.getElementById('btnSubmitChangeKey');
+      const currentKey = (curInp?.value || '').trim();
+      const newKey = (nxtInp?.value || '').trim();
+
+      if (!currentKey || newKey.length < 4) {
+        if (err) {
+          err.textContent = 'Ingresa la clave actual y una nueva clave de al menos 4 caracteres.';
+          err.style.display = 'block';
+        }
+        return;
+      }
+      if (!cloudUrl) {
+        if (err) {
+          err.textContent = 'Configura primero la URL /exec de Google Sheets.';
+          err.style.display = 'block';
+        }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+      try {
+        const resp = await fetch(cloudUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'set_master_key',
+            current_key: currentKey,
+            new_key: newKey,
+            equipo: deviceTag
+          })
+        });
+        const res = await resp.json();
+        if (res && res.ok) {
+          sessionMasterKey = newKey;
+          try { sessionStorage.setItem(COORD_KEY_SESSION_STORAGE, newKey); } catch (e) {}
+          closeModal('changeMasterKeyModal');
+          toast('🔑 Clave maestra actualizada correctamente en Google Sheets.', 'success');
+        } else {
+          if (err) {
+            err.textContent = '❌ ' + (res?.error || 'No se pudo cambiar la clave maestra.');
+            err.style.display = 'block';
+          }
+        }
+      } catch (e) {
+        if (err) {
+          err.textContent = '⚠️ Error de conexión con Google Sheets.';
+          err.style.display = 'block';
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 Guardar Nueva Clave'; }
+      }
+    }
   </script>
 </body>
 </html>
