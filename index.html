@@ -1790,10 +1790,10 @@
           <div>
             <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">Cruce Catálogo Base</label>
             <select id="txtFilterZero" class="select" onchange="renderCargaStellar()">
-              <option value="GROUP_BASE_ZERO" selected>Catálogo base del grupo (no contados = ;0)</option>
-              <option value="ALL_DATA">Todo DATA_MAESTRO completo (no contados = ;0)</option>
-              <option value="ALL">Solo contados en el grupo</option>
+              <option value="ALL" selected>Solo contados (Sin halar DATA Maestro)</option>
               <option value="GT0">Solo Conteo Total &gt; 0</option>
+              <option value="GROUP_BASE_ZERO">Catálogo base del grupo (si aplica)</option>
+              <option value="ALL_DATA">Todo DATA_MAESTRO completo (no contados = ;0)</option>
             </select>
           </div>
           <div>
@@ -4619,19 +4619,18 @@
       if (groupScope === 'ALL') return state.data;
       const gNum = Number(groupScope) || 1;
       const patterns = [`G${gNum}`, `GRUPO ${gNum}`, `GRUPO${gNum}`, String(gNum)];
-      const matched = state.data.filter(d => {
+      return state.data.filter(d => {
         const grp = String(d.group || '').trim().toUpperCase();
         const dep = String(d.dept || '').trim().toUpperCase();
         return patterns.includes(grp) || patterns.includes(dep);
       });
-      return matched.length > 0 ? matched : state.data;
     }
 
     function getCargaStellarLines() {
       const { rows } = build4GroupConsolidatedModel();
       const scope = document.getElementById('txtGroupScope')?.value || '1';
       const conteoScope = document.getElementById('txtConteoScope')?.value || '1';
-      const filterZero = document.getElementById('txtFilterZero')?.value || 'GROUP_BASE_ZERO';
+      const filterZero = document.getElementById('txtFilterZero')?.value || 'ALL';
       const decFormat = document.getElementById('txtDecimalFormat')?.value || 'AUTO';
 
       const isSingleGroupRound = (scope !== 'ALL') && (conteoScope === '1' || conteoScope === '2');
@@ -4796,9 +4795,15 @@
         toast('La exportación directa de servidor aplica por Grupo (G1–G4) y Conteo (1 o 2).', 'info');
         return;
       }
-      const filterZero = document.getElementById('txtFilterZero')?.value || 'GROUP_BASE_ZERO';
+      const filterZero = document.getElementById('txtFilterZero')?.value || 'ALL';
       const decFormat = document.getElementById('txtDecimalFormat')?.value || 'AUTO';
-      const srvScope = filterZero === 'ALL_DATA' ? 'ALL_DATA' : 'GROUP_AUTO';
+      const srvScopeMap = {
+        'ALL': 'ONLY_COUNTED',
+        'GT0': 'GT0',
+        'GROUP_BASE_ZERO': 'GROUP_ONLY',
+        'ALL_DATA': 'ALL_DATA'
+      };
+      const srvScope = srvScopeMap[filterZero] || 'ONLY_COUNTED';
       try {
         toast(`Generando .TXT exacto G${gScope}_Conteo_${cScope} en servidor...`, 'info');
         const url = `${cloudUrl}?action=export_txt&grupo=${encodeURIComponent(gScope)}&conteo=${encodeURIComponent(cScope)}&scope=${encodeURIComponent(srvScope)}&dec=${encodeURIComponent(decFormat)}&t=${Date.now()}`;
