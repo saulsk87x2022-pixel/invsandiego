@@ -784,7 +784,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 100;
+      z-index: 500;
       padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
@@ -828,7 +828,7 @@
       position: fixed;
       bottom: 18px;
       right: 18px;
-      z-index: 200;
+      z-index: 600;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -2148,10 +2148,16 @@
 
       <div id="phoneCameraVideoWrap" style="position:relative; background:#000; border-radius:8px; overflow:hidden; aspect-ratio:4/3;">
         <video id="phoneCameraVideo" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;">
+          <div style="width:82%; height:36%; border:2px solid rgba(56,189,248,0.85); border-radius:8px; box-shadow:0 0 0 9999px rgba(0,0,0,0.28);"></div>
+        </div>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px;">
-        <button class="btn btn-sm" type="button" onclick="switchPhoneCameraFacing()">🔄 Cambiar cámara</button>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:10px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnPhoneCameraFlash" type="button" onclick="togglePhoneCameraFlash()">🔦 Flash OFF</button>
+          <button class="btn btn-sm" type="button" onclick="switchPhoneCameraFacing()">🔄 Cambiar cámara</button>
+        </div>
         <button class="btn btn-sm" type="button" onclick="closePhoneCameraScanner()">Cerrar</button>
       </div>
     </div>
@@ -2430,11 +2436,46 @@
         .replace(/>/g, '&gt;');
     }
 
+    const APP_TIMEZONE = 'America/Caracas';
+
+    function getCaracasDateParts(dateInput = new Date()) {
+      const d = (dateInput instanceof Date && !isNaN(dateInput.getTime())) ? dateInput : new Date(dateInput);
+      try {
+        const fmt = new Intl.DateTimeFormat('en-GB', {
+          timeZone: APP_TIMEZONE,
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: false
+        });
+        const parts = {};
+        for (const p of fmt.formatToParts(d)) parts[p.type] = p.value;
+        const hh = parts.hour === '24' ? '00' : parts.hour;
+        return { yyyy: parts.year, mm: parts.month, dd: parts.day, hh, mi: parts.minute, ss: parts.second };
+      } catch (e) {
+        const ve = new Date(d.getTime() - 4 * 60 * 60 * 1000);
+        const iso = ve.toISOString();
+        return {
+          yyyy: iso.slice(0, 4), mm: iso.slice(5, 7), dd: iso.slice(8, 10),
+          hh: iso.slice(11, 13), mi: iso.slice(14, 16), ss: iso.slice(17, 19)
+        };
+      }
+    }
+
+    function formatCaracasDateTime(dateInput = new Date()) {
+      const p = getCaracasDateParts(dateInput);
+      return `${p.yyyy}-${p.mm}-${p.dd} ${p.hh}:${p.mi}:${p.ss}`;
+    }
+
+    function formatCaracasTimeOnly(dateInput = new Date()) {
+      const p = getCaracasDateParts(dateInput);
+      return `${p.hh}:${p.mi}:${p.ss}`;
+    }
+
     function getDefaultTxtFilename() {
-      const now = new Date();
-      const dd = String(now.getDate()).padStart(2, '0');
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const yy = String(now.getFullYear()).slice(-2);
+      const p = getCaracasDateParts();
+      const dd = p.dd;
+      const mm = p.mm;
+      const yy = p.yyyy.slice(-2);
       const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
       const cScope = document.getElementById('txtConteoScope')?.value || 'DEF';
       const scopeTag = scope === 'ALL'
@@ -3601,6 +3642,84 @@
       }
     }
 
+    let qtyBurstTracker = { el: null, lastTs: 0, count: 0, totalMs: 0 };
+
+    function resetQtyBurstTracker(el) {
+      qtyBurstTracker = { el: el || null, lastTs: 0, count: 0, totalMs: 0 };
+    }
+
+    function trackQtyKeyTiming(inputEl, event) {
+      if (!event || !event.key || event.key.length !== 1) return;
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (qtyBurstTracker.el !== inputEl) {
+        qtyBurstTracker = { el: inputEl, lastTs: now, count: 1, totalMs: 0 };
+        return;
+      }
+      const delta = now - qtyBurstTracker.lastTs;
+      qtyBurstTracker.lastTs = now;
+      if (delta > 300) {
+        qtyBurstTracker.count = 1;
+        qtyBurstTracker.totalMs = 0;
+      } else {
+        qtyBurstTracker.count += 1;
+        qtyBurstTracker.totalMs += delta;
+      }
+    }
+
+    function isBarcodeInQty(rawStr, inputEl) {
+      const s = String(rawStr || '').trim();
+      if (!s) return { blocked: false, redirectCode: '', reason: '' };
+
+      const unsigned = s.replace(/^[+-]/, '');
+      const isPureDigits = /^\d+$/.test(unsigned);
+      const intPart = unsigned.split(/[.,]/)[0] || '';
+      const digitsOnly = s.replace(/\D/g, '');
+
+      // 1) Coincidencia exacta con un código de barras en DATA_MAESTRO o en la hoja actual
+      if (isPureDigits && unsigned.length >= 6) {
+        const noZero = unsigned.replace(/^0+/, '');
+        const inCatalog = dataMapByBarcode.has(unsigned) || (noZero && dataMapByBarcode.has(noZero));
+        const inActiveSheet = getActiveSheetList().some(r => {
+          const bcs = splitBarcodes(r.barcode);
+          return bcs.includes(unsigned) || (noZero && bcs.some(b => b.replace(/^0+/, '') === noZero));
+        });
+        if (inCatalog || inActiveSheet) {
+          return { blocked: true, redirectCode: unsigned, reason: 'match' };
+        }
+      }
+
+      // 2) Código Stellar o barra con ceros a la izquierda (ej. 000428 o 0759...) sin decimal
+      if (isPureDigits && /^0\d{3,}$/.test(unsigned)) {
+        return { blocked: true, redirectCode: unsigned, reason: 'leading_zero' };
+      }
+
+      // 3) Entero largo de 8+ dígitos (EAN-8, UPC-A, EAN-13, ITF-14 o número pegado a una cantidad)
+      if (/^\d{8,}$/.test(intPart)) {
+        return {
+          blocked: true,
+          redirectCode: (isPureDigits && unsigned.length <= 18) ? unsigned : '',
+          reason: 'too_many_digits'
+        };
+      }
+
+      // 4) Ráfaga rápida de lector HID (< 45ms promedio por tecla con >= 6 dígitos)
+      if (
+        inputEl &&
+        qtyBurstTracker.el === inputEl &&
+        qtyBurstTracker.count >= 6 &&
+        (qtyBurstTracker.totalMs / Math.max(1, qtyBurstTracker.count - 1)) < 45 &&
+        digitsOnly.length >= 6
+      ) {
+        return {
+          blocked: true,
+          redirectCode: isPureDigits ? unsigned : '',
+          reason: 'scanner_burst'
+        };
+      }
+
+      return { blocked: false, redirectCode: '', reason: '' };
+    }
+
     function onQtyFocus(inputEl, rowId, locKey) {
       const row = getActiveSheetList().find(r => r.id === rowId);
       if (row) {
@@ -3614,6 +3733,7 @@
       // Muestra el acumulado actual como marca de agua y vacía la caja para evitar concatenación de dígitos (ej. 81 + 3 = 813)
       inputEl.placeholder = base > 0 ? String(base) : '0';
       inputEl.value = '';
+      resetQtyBurstTracker(inputEl);
     }
 
     function onQtyBlur(event, inputEl, rowId, locKey) {
@@ -3641,7 +3761,10 @@
         const base = numVal(inputEl.dataset.baseVal);
         inputEl.placeholder = '0';
         inputEl.value = base === 0 ? '' : String(base);
+        resetQtyBurstTracker(null);
         focusScannerInput(false);
+      } else {
+        trackQtyKeyTiming(inputEl, event);
       }
     }
 
@@ -3664,8 +3787,32 @@
       // Si no escribió nada, conserva el valor acumulado sin modificar ni enviar nada
       if (raw === '') {
         inputEl.value = base === 0 ? '' : String(base);
+        resetQtyBurstTracker(null);
         if (returnToScanner) {
           focusScannerInput(false);
+        }
+        return;
+      }
+
+      // PROTECCIÓN CONTRA CÓDIGO DE BARRAS ESCANEADO ACCIDENTALMENTE EN LA CASILLA DE CONTEO
+      const bcCheck = isBarcodeInQty(raw, inputEl);
+      resetQtyBurstTracker(null);
+      if (bcCheck.blocked) {
+        inputEl.value = base === 0 ? '' : String(base);
+        playScanBeep('provisional');
+        const knownBarcode = bcCheck.redirectCode && (
+          dataMapByBarcode.has(bcCheck.redirectCode) ||
+          dataMapByBarcode.has(bcCheck.redirectCode.replace(/^0+/, ''))
+        );
+        const isStdBarcodeLen = bcCheck.redirectCode && bcCheck.redirectCode.length >= 12 && bcCheck.redirectCode.length <= 14;
+        if (bcCheck.redirectCode && (bcCheck.reason === 'match' || knownBarcode || isStdBarcodeLen)) {
+          toast(`🚫 Código de barras detectado en cantidad (${bcCheck.redirectCode}). Conteo protegido en ${fmtNum(base)} y redirigido al buscador.`, 'warn');
+          processScannerSubmit(bcCheck.redirectCode);
+        } else {
+          toast(`🚫 Valor inválido/código de barras bloqueado ("${raw}"). El conteo NO se alteró (sigue en ${fmtNum(base)}).`, 'danger');
+          if (returnToScanner) {
+            focusScannerInput(false);
+          }
         }
         return;
       }
@@ -4528,6 +4675,15 @@
         state.conteo3[st] = { almacen: null, bodega: null, piso: null, merma: null };
       }
       const trimmed = String(rawVal).trim();
+      if (trimmed !== '') {
+        const bcCheck = isBarcodeInQty(trimmed, null);
+        if (bcCheck.blocked) {
+          playScanBeep('provisional');
+          toast(`🚫 Código de barras bloqueado en Conteo 3 ("${trimmed}"). No se alteró el registro.`, 'danger');
+          renderConsolidadoTotalC3();
+          return;
+        }
+      }
       state.conteo3[st][locKey] = trimmed === '' ? null : numVal(trimmed);
 
       const c3Obj = state.conteo3[st];
@@ -5328,8 +5484,7 @@
           });
 
           if (changedQueue) saveEventQueueToLocalStorage();
-          const now = new Date();
-          const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+          const ts = formatCaracasTimeOnly();
           setCloudPill('ok', `Nube OK ${ts}`);
         } else if (res && res.busy) {
           cloudRetryAttempt = Math.min(cloudRetryAttempt + 1, 5);
@@ -5517,8 +5672,7 @@
           }
 
           if (!isCloudPushing && !isSyncingDataCloud && getTotalPendingSyncCount() === 0) {
-            const now = new Date();
-            const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            const ts = formatCaracasTimeOnly();
             setCloudPill('ok', `Nube 5s • ${ts}`);
           }
         }
@@ -6453,9 +6607,10 @@
 
     function addLocalLog(sheet, event, eventId, rowObj, location, qty, detail) {
       const now = new Date();
-      const ts = now.toISOString().replace('T', ' ').slice(0, 19);
+      const ts = formatCaracasDateTime(now);
       state.bitacora.unshift({
         timestamp: ts,
+        timestamp_ms: now.getTime(),
         sheet,
         event,
         eventId: eventId || '',
@@ -6479,7 +6634,7 @@
       }
       tbody.innerHTML = filtered.slice(0, 250).map(b => `
         <tr>
-          <td class="mono" style="font-size:11px;">${escapeHtml(b.timestamp)}</td>
+          <td class="mono" style="font-size:11px;">${escapeHtml(b.timestamp_ms ? formatCaracasDateTime(b.timestamp_ms) : b.timestamp)}</td>
           <td><span class="badge badge-info">${escapeHtml(b.sheet)}</span></td>
           <td><strong>${escapeHtml(b.event)}</strong></td>
           <td class="mono" style="font-size:10.5px;">${escapeHtml(b.eventId)}</td>
@@ -6977,6 +7132,52 @@
       let camZxingReader = null;
       let camDetecting = false;
       let camOpenSeq = 0;
+      let camTorchOn = false;
+      let camTorchSupported = false;
+
+      function getActiveVideoTrack() {
+        if (!camStream) return null;
+        const tracks = camStream.getVideoTracks();
+        return (tracks && tracks.length > 0) ? tracks[0] : null;
+      }
+
+      function updateFlashButtonUI() {
+        const btn = document.getElementById('btnPhoneCameraFlash');
+        if (!btn) return;
+        if (!camTorchSupported) {
+          btn.textContent = '🔦 Sin flash';
+          btn.disabled = true;
+          btn.classList.remove('btn-warning');
+          return;
+        }
+        btn.disabled = false;
+        btn.textContent = camTorchOn ? '💡 Flash ON' : '🔦 Flash OFF';
+        btn.classList.toggle('btn-warning', camTorchOn);
+      }
+
+      async function applyTorchState(enable) {
+        const track = getActiveVideoTrack();
+        if (!track || !camTorchSupported) return false;
+        try {
+          await track.applyConstraints({ advanced: [{ torch: Boolean(enable) }] });
+          camTorchOn = Boolean(enable);
+          updateFlashButtonUI();
+          return true;
+        } catch (e) {
+          camTorchOn = false;
+          updateFlashButtonUI();
+          setCamStatus('No se pudo controlar el flash en este dispositivo.', true);
+          return false;
+        }
+      }
+
+      window.togglePhoneCameraFlash = async function() {
+        if (!camTorchSupported) {
+          setCamStatus('Flash no disponible en esta cámara o navegador (usa Chrome en Android con cámara trasera).', true);
+          return;
+        }
+        await applyTorchState(!camTorchOn);
+      };
 
       function setCamStatus(msg, isErr) {
         const el = document.getElementById('phoneCameraStatus');
@@ -6999,6 +7200,15 @@
       function stopCamera() {
         camOpenSeq++;
         stopScanLoopOnly();
+        if (camTorchOn) {
+          const tr = getActiveVideoTrack();
+          if (tr) {
+            try { tr.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {}
+          }
+          camTorchOn = false;
+        }
+        camTorchSupported = false;
+        updateFlashButtonUI();
         if (camStream) {
           try { camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); } catch (e) {}
           camStream = null;
@@ -7099,7 +7309,11 @@
         setCamStatus('Abriendo cámara...');
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: camFacingMode } },
+            video: {
+              facingMode: { ideal: camFacingMode },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
             audio: false
           });
           if (seq !== camOpenSeq || !document.getElementById('phoneCameraModal')?.classList.contains('open')) {
@@ -7111,11 +7325,27 @@
             videoEl.srcObject = camStream;
             await videoEl.play().catch(() => {});
           }
+          const track = getActiveVideoTrack();
+          camTorchSupported = false;
+          camTorchOn = false;
+          if (track && typeof track.getCapabilities === 'function') {
+            try {
+              const caps = track.getCapabilities() || {};
+              camTorchSupported = Boolean(caps.torch);
+              if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+                await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+              }
+            } catch (e) {}
+          }
+          updateFlashButtonUI();
           const titleEl = document.getElementById('phoneCameraTitle');
           if (titleEl) titleEl.textContent = `📷 Código de Barras — ${getActiveSheetName()}`;
           setCamStatus(`Escaneando código de barras para ${getActiveSheetName()}...`);
           startScanLoop(videoEl);
         } catch (err) {
+          camTorchSupported = false;
+          camTorchOn = false;
+          updateFlashButtonUI();
           setCamStatus('No se pudo abrir la cámara. Verifica permisos en el navegador.', true);
         }
       }
