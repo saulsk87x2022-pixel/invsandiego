@@ -317,8 +317,27 @@
       font-weight: 800;
       font-size: 12.5px;
     }
-    .grp-pill-sub {
+    .grp-pill-dept {
       font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.95;
+      line-height: 1.2;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .grp-pill-detail {
+      font-size: 9.8px;
+      opacity: 0.82;
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .grp-pill-sub {
+      font-size: 10px;
       opacity: 0.85;
       font-variant-numeric: tabular-nums;
     }
@@ -705,6 +724,7 @@
     tbody tr:hover { background: var(--primary-soft); }
     tbody tr.row-provisional { background: var(--warning-soft); }
     tbody tr.row-diff { background: var(--danger-soft); }
+    tbody tr.row-cruce { background: var(--purple-soft); }
     tbody tr.row-scanned-active {
       background: rgba(34, 197, 94, 0.24) !important;
       outline: 2px solid var(--success);
@@ -1260,6 +1280,213 @@
     .voice-status-line.show {
       display: block;
     }
+    /* ===== PANEL DE EXACTITUD Y BARRAS DE PROGRESO EN CONSOLIDADO TOTAL (C3) ===== */
+    .c3-acc-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+    }
+    .c3-acc-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .c3-acc-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .c3-stacked-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .c3-stacked-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .c3-stacked-bar {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--border-light);
+    }
+    .c3-stacked-bar.mini { height: 7px; }
+    .c3-seg { height: 100%; transition: width 0.25s ease; }
+    .c3-seg-ok { background: var(--success); }
+    .c3-seg-audit { background: var(--primary); }
+    .c3-seg-cruce { background: var(--purple); }
+    .c3-seg-real { background: var(--danger); }
+    .c3-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .c3-legend-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11.5px;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .c3-legend-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    .c3-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .c3-acc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    .c3-acc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .c3-acc-card-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .c3-acc-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+    .c3-acc-pct {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .c3-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border-light);
+      overflow: hidden;
+    }
+    .c3-bar-track.thin { height: 6px; }
+    .c3-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .c3-acc-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      line-height: 1.35;
+    }
+    .c3-zone-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .c3-zone-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      padding: 7px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .c3-zone-card:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .c3-zone-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .c3-group-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+    }
+    .c3-group-card {
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      color: var(--text);
+    }
+    .c3-group-card:hover { border-color: var(--primary); }
+    .c3-group-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px var(--primary-soft);
+    }
+    .c3-group-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+    .c3-group-card-stats {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+    body.ui-phone .c3-acc-grid,
+    body.ui-phone .c3-zone-strip,
+    body.ui-phone .c3-group-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   </style>
 </head>
 <body class="role-counter">
@@ -1380,7 +1607,10 @@
   <!-- NAVEGACIÓN DE PESTAÑAS (PANEL DE COORDINADOR OCULTO TRAS CLAVE MAESTRA) -->
   <nav class="tabs-bar" id="tabsBar">
     <button class="tab-btn hidden-tab coord-only" id="tabBtn-data" data-tab="tab-data" onclick="switchTab('tab-data')">
-      📦 DATA (Maestro) <span class="tab-count" id="cnt-data">0</span>
+      🏪 DATA Tienda San Diego <span class="tab-count" id="cnt-data">0</span>
+    </button>
+    <button class="tab-btn hidden-tab coord-only" id="tabBtn-data-global" data-tab="tab-data-global" onclick="switchTab('tab-data-global')">
+      🌐 DATA Maestra Global <span class="tab-count" id="cnt-data-global">0</span>
     </button>
     <button class="tab-btn active" id="tabBtn-toma" data-tab="tab-toma" onclick="switchTab('tab-toma')">
       🔫 Toma Física <span class="tab-count" id="cnt-active-sheet">G1 • C1 (0)</span>
@@ -1461,6 +1691,51 @@
       </div>
     </section>
 
+    <!-- ==================== PESTAÑA: DATA MAESTRA GLOBAL (SECUNDARIA) ==================== -->
+    <section id="tab-data-global" class="tab-panel">
+      <div class="alert alert-info">
+        <div>
+          <strong>🌐 Data Maestra Global (Pilar del Buscador Global):</strong> Carga aquí el catálogo general completo.
+          El sistema <strong>siempre busca primero en la Data de la Tienda San Diego</strong>. Solo si el SKU no existe en San Diego, consulta aquí y pregunta si deseas agregarlo.
+        </div>
+        <button class="btn btn-sm" onclick="toggleDataTabVisibility(false)">🙈 Ocultar Catálogos</button>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🌐 Catálogo Maestro Global (Búsqueda Secundaria)</div>
+            <div class="card-subtitle">Importa Excel (.xlsx / .xlsm), CSV o TXT con todas las referencias generales.</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <label class="btn btn-primary">
+              📥 Importar DATA Global
+              <input type="file" accept=".xlsx,.xls,.xlsm,.csv,.txt" style="display:none;" onchange="handleGlobalDataFileImport(event)" />
+            </label>
+            <button class="btn btn-ghost" onclick="clearGlobalDataOnly()">🗑️ Vaciar Global</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <input id="searchGlobalDataInput" class="input" type="text" placeholder="Buscar en DATA Maestra Global..." style="flex:1; min-width:260px;" oninput="renderGlobalDataTable()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:50px;">#</th>
+                <th>Codigo_Stellar</th>
+                <th>Código de Barra</th>
+                <th>Producto</th>
+                <th>Departamento</th>
+                <th>Grupo</th>
+                <th>Sub Grupo</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-data-global"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== PESTAÑA 1: TOMA FÍSICA EN VIVO (4 GRUPOS + DOBLE CONTEO) ==================== -->
     <section id="tab-toma" class="tab-panel active">
 
@@ -1473,19 +1748,23 @@
           </div>
           <div class="group-pills-row">
             <button type="button" class="grp-pill active" id="grpPill-1" onclick="selectWorkGroup(1)">
-              <span class="grp-pill-name">Grupo 1 (G1)</span>
+              <span class="grp-pill-name" id="grpName-1">Grupo 1 (G1)</span>
+              <span class="grp-pill-detail" id="grpDetail-1">Sin asignar</span>
               <span class="grp-pill-sub" id="grpStat-1">0 SKUs • 0 und</span>
             </button>
             <button type="button" class="grp-pill" id="grpPill-2" onclick="selectWorkGroup(2)">
-              <span class="grp-pill-name">Grupo 2 (G2)</span>
+              <span class="grp-pill-name" id="grpName-2">Grupo 2 (G2)</span>
+              <span class="grp-pill-detail" id="grpDetail-2">Sin asignar</span>
               <span class="grp-pill-sub" id="grpStat-2">0 SKUs • 0 und</span>
             </button>
             <button type="button" class="grp-pill" id="grpPill-3" onclick="selectWorkGroup(3)">
-              <span class="grp-pill-name">Grupo 3 (G3)</span>
+              <span class="grp-pill-name" id="grpName-3">Grupo 3 (G3)</span>
+              <span class="grp-pill-detail" id="grpDetail-3">Sin asignar</span>
               <span class="grp-pill-sub" id="grpStat-3">0 SKUs • 0 und</span>
             </button>
             <button type="button" class="grp-pill" id="grpPill-4" onclick="selectWorkGroup(4)">
-              <span class="grp-pill-name">Grupo 4 (G4)</span>
+              <span class="grp-pill-name" id="grpName-4">Grupo 4 (G4)</span>
+              <span class="grp-pill-detail" id="grpDetail-4">Sin asignar</span>
               <span class="grp-pill-sub" id="grpStat-4">0 SKUs • 0 und</span>
             </button>
           </div>
@@ -1509,6 +1788,45 @@
         </div>
       </div>
 
+      <!-- SELECTOR JERÁRQUICO CON BUSCADOR: DEPARTAMENTO -> GRUPO -> SUB GRUPO -->
+      <div class="card coord-only" id="groupCategoryPickerCard" style="margin-bottom:12px; border-color:var(--primary);">
+        <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
+          <div>
+            <div class="card-title">🗂️ Asignar y Halar SKUs al Grupo <span id="catPickerGroupNum">1</span> (Desde Tienda San Diego)</div>
+            <div class="card-subtitle">Busca o selecciona Departamento, Grupo y Sub Grupo. Todo lo que coincida en la <strong>Data de Tienda San Diego</strong> se rellenará automáticamente en las fichas de conteo del grupo activo.</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="pullMatchingSkusToActiveGroup(true)">⚡ Halar a Conteo 1 y 2</button>
+            <button type="button" class="btn btn-success btn-sm" onclick="pullMatchingSkusToActiveGroup(false)">➕ Halar solo a Hoja Actual</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr 1fr; gap:8px; align-items:end;">
+          <div>
+            <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">🔎 Buscador rápido de categoría</label>
+            <input id="catPickerSearch" class="input" type="text" style="width:100%;" placeholder="Ej: MARKET, ACEITE, OLIVA..." oninput="refreshCategoryPickerOptions()" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">Departamento</label>
+            <select id="catPickerDept" class="select" style="width:100%;" onchange="onCatPickerDeptChange()">
+              <option value="">-- Todos --</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">Grupo</label>
+            <select id="catPickerGroup" class="select" style="width:100%;" onchange="onCatPickerGroupChange()">
+              <option value="">-- Todos --</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">Sub Grupo</label>
+            <select id="catPickerSubgroup" class="select" style="width:100%;" onchange="updateCatPickerMatchCount()">
+              <option value="">-- Todos --</option>
+            </select>
+          </div>
+        </div>
+        <div id="catPickerMatchPreview" style="margin-top:8px; font-size:12px; font-weight:700; color:var(--primary);"></div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <div style="flex:1 1 360px; min-width:0;">
@@ -1516,6 +1834,7 @@
               <span id="tomaHeaderTitle">🔫 Toma Física — Grupo 1 • Conteo 1 (Barrido)</span>
               <span class="badge badge-ok" id="tomaSheetBadge">G1_Conteo_1</span>
             </div>
+            <div id="tomaHeaderHierarchy" style="font-size:12px; font-weight:700; color:var(--primary); margin-top:2px;"></div>
             <div class="card-subtitle">Escanea con cámara o lector, o busca por nombre/código. Cada lectura genera su <code>ID_Evento</code> único anti-duplicados y suena al instante.</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:7px; flex-shrink:0;">
@@ -1660,7 +1979,11 @@
             </select>
             <select id="filterConsStatus" class="select" onchange="consPage=1; renderConsolidado4Grupos()">
               <option value="ALL">Todos los estatus</option>
-              <option value="DIFF">⚠️ Con Diferencia (C1 ≠ C2)</option>
+              <option value="DIFF">⚠️ Con Diferencia por Ubicación (C1 ≠ C2)</option>
+              <option value="DIFF_TOTAL">🚨 Solo Diferencia Real (Total C1 ≠ C2)</option>
+              <option value="CRUCE">🔀 Cruce de Ubicación (Total OK, zona dif.)</option>
+              <option value="OK_TOTAL">🟢 Exactitud Total SKU OK (incl. cruces)</option>
+              <option value="OK_ESTRICTO">✅ Exactitud Estricta (4 zonas OK)</option>
               <option value="PROV">🟠 Provisionales (No en DATA)</option>
               <option value="OK">✅ Conciliados / Auditados</option>
             </select>
@@ -1711,8 +2034,14 @@
               <option value="4">4️⃣ Grupo 4 (G4 — C1 vs C2)</option>
             </select>
             <select id="filterC3Mode" class="select" onchange="c3Page=1; renderConsolidadoTotalC3()">
-              <option value="DIFF_ONLY" selected>🚨 Con Diferencia por Ubicación (Alm / Bod / Piso / Merma)</option>
-              <option value="PENDING_C3">⏳ Pendientes sin Auditar en C3</option>
+              <option value="DIFF_ONLY" selected>🚨 Todas las Diferencias por Ubicación</option>
+              <option value="DIFF_TOTAL">🔥 Solo Diferencia Real (Total C1 ≠ C2)</option>
+              <option value="CRUCE_UBIC">🔀 Solo Cruces de Ubicación (Total OK)</option>
+              <option value="PENDING_C3">⏳ Pendientes sin Auditar en C3 (Todos)</option>
+              <option value="PENDING_REAL">⏳ Pendientes C3 — Diferencia Real</option>
+              <option value="PENDING_CRUCE">⏳ Pendientes C3 — Cruce de Ubicación</option>
+              <option value="OK_ONLY">✅ Exactitud Estricta (4 zonas OK)</option>
+              <option value="OK_TOTAL">🟢 Exactitud Total SKU OK (incl. cruces)</option>
               <option value="DIFF_ALMACEN">🏭 Diferencia en Almacén (C1 ≠ C2)</option>
               <option value="DIFF_BODEGA">📦 Diferencia en Bodega (C1 ≠ C2)</option>
               <option value="DIFF_PISO">🛒 Diferencia en Piso de Vta. (C1 ≠ C2)</option>
@@ -1725,6 +2054,9 @@
 
         <!-- RESUMEN RÁPIDO DE DIFERENCIAS POR GRUPO (CLICABLE) -->
         <div id="c3GroupDiffSummaryBar" style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:11px; align-items:center;"></div>
+
+        <!-- PANEL DE EXACTITUD DUAL, BARRAS DE PROGRESO Y AVANCE POR GRUPO (C3) -->
+        <div id="c3AccuracyPanel"></div>
 
         <div class="table-wrap">
           <table>
@@ -2205,7 +2537,9 @@
       soundEnabled: true,
       dark: false,
       deviceUiMode: 'phone',
-      data: [],             // { stellar, barcode, product, dept, group, subgroup }
+      data: [],             // DATA DE TIENDA SAN DIEGO (~9,500 SKUs) — Búsqueda PRINCIPAL
+      globalData: [],       // DATA MAESTRA GLOBAL (Pilar del buscador global) — Búsqueda SECUNDARIA
+      groupCategoryFilters: { 1: { dept: '', group: '', subgroup: '' }, 2: { dept: '', group: '', subgroup: '' }, 3: { dept: '', group: '', subgroup: '' }, 4: { dept: '', group: '', subgroup: '' } },
       sheets: createEmptySheetsMap(), // { G1_Conteo_1: [...], ... }
       conteo3: {},          // { [stellar]: { almacen: null|num, bodega: null|num, piso: null|num, merma: null|num } }
       bitacora: []
@@ -2829,6 +3163,163 @@
       document.getElementById('scannerInputMain')?.focus();
     }
 
+    /* =========================================================================
+       JERARQUÍA VISUAL EN 2 NIVELES: GRUPO X — DEP. GRUPO / SUBGRUPOS (ALIAS)
+       Se genera automáticamente desde las filas reales cargadas en G1–G4
+       sin modificar las pestañas ni las columnas internas de la base de datos.
+       ========================================================================= */
+    const SUBGROUP_VISUAL_ALIASES = {
+      'OLIVA': 'Aceite de Oliva',
+      'ACEITE DE OLIVA': 'Aceite de Oliva',
+      'VEGETAL': 'Vegetal',
+      'SOYA': 'Soya',
+      'GIRASOL': 'Girasol',
+      'COCO': 'Coco',
+      'MARGARINA': 'Margarina',
+      'MANTEQUILLA': 'Mantequilla',
+      'MANTECAS': 'Mantecas',
+      'MANTECA': 'Manteca',
+      'ACEITES COMESTIBLES': 'Aceites comestibles',
+      'CASABE': 'Casabe',
+      'GRANOLAS': 'Granolas',
+      'GRANOLA': 'Granola',
+      'SIN SUBGRUPO': 'Sin subgrupos',
+      'SIN SUBGRUPOS': 'Sin subgrupos'
+    };
+
+    function formatSubgroupVisual(rawSub) {
+      const clean = String(rawSub || '').trim();
+      if (!clean || clean === '-') return '';
+      const upper = clean.toUpperCase();
+      if (SUBGROUP_VISUAL_ALIASES[upper]) return SUBGROUP_VISUAL_ALIASES[upper];
+      return clean.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function getGroupHierarchyInfo(gNum) {
+      const l1 = state.sheets[`G${gNum}_Conteo_1`] || [];
+      const l2 = state.sheets[`G${gNum}_Conteo_2`] || [];
+      const allRows = [...l1, ...l2];
+
+      if (allRows.length === 0) {
+        return {
+          hasData: false,
+          c1Count: 0,
+          c2Count: 0,
+          line1: `Grupo ${gNum} — Sin asignar`,
+          line2: 'Disponible para cargar próxima categoría',
+          deptGroupLabel: 'Sin asignar',
+          subgroups: [],
+          singleLine: `Grupo ${gNum} — Sin asignar`
+        };
+      }
+
+      const deptGroupCounts = new Map();
+      const subgroupCounts = new Map();
+
+      for (const r of allRows) {
+        const dep = String(r.dept || '').trim().toUpperCase();
+        const grp = String(r.group || '').trim().toUpperCase();
+        const dg = (dep && grp) ? `${dep}. ${grp}` : (dep || grp);
+        if (dg && dg !== 'PROVISIONAL' && dg !== `G${gNum}`) {
+          deptGroupCounts.set(dg, (deptGroupCounts.get(dg) || 0) + 1);
+        }
+
+        const rawSub = String(r.subgroup || '').trim();
+        const visualSub = formatSubgroupVisual(rawSub) || 'Sin subgrupos';
+        subgroupCounts.set(visualSub, (subgroupCounts.get(visualSub) || 0) + 1);
+      }
+
+      // Seleccionar el DEP. GRUPO predominante del grupo
+      let topDeptGroup = 'Sin asignar';
+      let maxDg = -1;
+      for (const [k, v] of deptGroupCounts.entries()) {
+        if (v > maxDg) { maxDg = v; topDeptGroup = k; }
+      }
+
+      const sortedSubs = Array.from(subgroupCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(x => x[0]);
+
+      const c1Count = l1.length;
+      const c2Count = l2.length;
+      const countLabel = (c1Count === c2Count)
+        ? `${c1Count} prod.`
+        : `${c1Count} en C1 / ${c2Count} en C2`;
+
+      if (sortedSubs.length === 1) {
+        const single = sortedSubs[0];
+        return {
+          hasData: true,
+          c1Count,
+          c2Count,
+          line1: `Grupo ${gNum} — ${topDeptGroup}, ${single.toUpperCase()}`,
+          line2: `${countLabel}`,
+          deptGroupLabel: topDeptGroup,
+          subgroups: sortedSubs,
+          singleLine: `Grupo ${gNum} — ${topDeptGroup}, ${single.toUpperCase()}`
+        };
+      }
+
+      return {
+        hasData: true,
+        c1Count,
+        c2Count,
+        line1: `Grupo ${gNum} — ${topDeptGroup}`,
+        line2: `${sortedSubs.slice(0, 5).join(' · ')}${sortedSubs.length > 5 ? '…' : ''} (${countLabel})`,
+        deptGroupLabel: topDeptGroup,
+        subgroups: sortedSubs,
+        singleLine: `Grupo ${gNum} — ${topDeptGroup}`
+      };
+    }
+
+    function refreshGroupHierarchySelectors() {
+      // 1) Selector inicial de Ingreso de Contador
+      const gateSel = document.getElementById('gateCounterGroup');
+      if (gateSel) {
+        for (let i = 0; i < gateSel.options.length; i++) {
+          const opt = gateSel.options[i];
+          const g = Number(opt.value);
+          if (g >= 1 && g <= 4) {
+            const info = getGroupHierarchyInfo(g);
+            opt.textContent = info.singleLine;
+          }
+        }
+      }
+
+      // 2) Pastillas de Grupo en Toma Física (2 niveles: Línea 1 fija + Línea 2 subgrupos)
+      for (let g = 1; g <= 4; g++) {
+        const info = getGroupHierarchyInfo(g);
+        const nameEl = document.getElementById(`grpName-${g}`);
+        const detailEl = document.getElementById(`grpDetail-${g}`);
+        const pillEl = document.getElementById(`grpPill-${g}`);
+        if (nameEl) nameEl.textContent = info.line1;
+        if (detailEl) detailEl.textContent = info.line2;
+        if (pillEl) pillEl.title = `${info.line1}\n${info.line2}`;
+      }
+
+      // 3) Selectores de Consolidado 4 Grupos y Consolidado Total (C3)
+      const consSel = document.getElementById('filterConsGroup');
+      if (consSel) {
+        for (const opt of consSel.options) {
+          const g = Number(opt.value);
+          if (g >= 1 && g <= 4) {
+            const info = getGroupHierarchyInfo(g);
+            opt.textContent = `Solo ${info.singleLine}`;
+          }
+        }
+      }
+      const c3Sel = document.getElementById('filterC3Group');
+      if (c3Sel) {
+        for (const opt of c3Sel.options) {
+          const g = Number(opt.value);
+          if (g >= 1 && g <= 4) {
+            const info = getGroupHierarchyInfo(g);
+            opt.textContent = `${g}️⃣ ${info.singleLine} (C1 vs C2)`;
+          }
+        }
+      }
+    }
+
     function updateGroupSelectorVisuals() {
       const g = state.activeGroup;
       const c = state.activeConteo;
@@ -2857,9 +3348,15 @@
         badge.className = c === 1 ? 'badge badge-info' : 'badge badge-purple';
       }
 
+      refreshGroupHierarchySelectors();
+      const activeInfo = getGroupHierarchyInfo(g);
       const title = document.getElementById('tomaHeaderTitle');
       if (title) {
-        title.textContent = `🔫 Toma Física — Grupo ${g} • Conteo ${c} (${c === 1 ? 'Barrido' : 'Verificación'})`;
+        title.textContent = `🔫 ${activeInfo.line1} • Conteo ${c} (${c === 1 ? 'Barrido' : 'Verificación'})`;
+      }
+      const hierEl = document.getElementById('tomaHeaderHierarchy');
+      if (hierEl) {
+        hierEl.textContent = activeInfo.line2;
       }
 
       const c1List = state.sheets[`G${g}_Conteo_1`] || [];
@@ -2873,7 +3370,7 @@
       if (typeof applySessionRoleUI === 'function' && sessionState && sessionState.active) {
         const chipGroup = document.getElementById('sessionChipGroup');
         const chipConteo = document.getElementById('sessionChipConteo');
-        if (chipGroup) chipGroup.textContent = `👥 Grupo ${g}`;
+        if (chipGroup) chipGroup.textContent = `👥 ${activeInfo.singleLine}`;
         if (chipConteo) {
           chipConteo.textContent = `🔁 Conteo ${c} (${sheetName})`;
           chipConteo.classList.toggle('chip-c1', c === 1);
@@ -3366,7 +3863,13 @@
 
       const sheetName = getActiveSheetName();
       const activeList = getActiveSheetList();
-      const master = lookupMaster(rawCode);
+      let master = lookupMaster(rawCode);
+      if (!master) {
+        const globalHit = lookupGlobalMaster(rawCode);
+        if (globalHit && promptAddFromGlobalToStore(globalHit)) {
+          master = lookupMaster(rawCode) || globalHit;
+        }
+      }
       const isRegistered = Boolean(master);
 
       let rowObj = null;
@@ -4074,6 +4577,10 @@
     /* =========================================================================
        MODELO CONSOLIDADO DE LOS 4 GRUPOS + CONSOLIDADO TOTAL (CONTEO 3)
        ========================================================================= */
+    // true  = bloqueo estricto (bloquea .TXT si hay dif. de ubicación o dif. de Total SKU)
+    // false = bloquea .TXT solo si Total C1 ≠ Total C2 (permite cruces de ubicación)
+    const STRICT_TXT_BLOCK_BY_LOCATION = true;
+
     function createEmptyGroupMatrixItem() {
       return {
         c1: 0,
@@ -4082,6 +4589,8 @@
         c2Locs: { almacen: 0, bodega: 0, piso: 0, merma: 0 },
         diffLocs: { almacen: false, bodega: false, piso: false, merma: false },
         hasAnyDiff: false,
+        hasTotalDiff: false,
+        isCruceUbicacion: false,
         hasActivity: false
       };
     }
@@ -4172,6 +4681,14 @@
       const rows = [];
       let diffCount = 0;
       let provCount = 0;
+      let evalSkuCount = 0;
+      let okStrictCount = 0;
+      let okTotalSkuCount = 0;
+      let cruceUbicacionCount = 0;
+      let diffTotalCount = 0;
+      let pendingRealDiffCount = 0;
+      let pendingCruceCount = 0;
+      const locOkCounts = { almacen: 0, bodega: 0, piso: 0, merma: 0 };
       const groupDiffCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
 
       for (const entry of map.values()) {
@@ -4179,6 +4696,7 @@
         const totalC1 = +(entry.c1Locs.almacen + entry.c1Locs.bodega + entry.c1Locs.piso + entry.c1Locs.merma).toFixed(4);
         const totalC2 = +(entry.c2Locs.almacen + entry.c2Locs.bodega + entry.c2Locs.piso + entry.c2Locs.merma).toFixed(4);
         const diff = +(totalC2 - totalC1).toFixed(4);
+        const hasTotalDiff = Math.abs(diff) > 0.0001;
 
         const diffGroups = [];
         for (let g = 1; g <= 4; g++) {
@@ -4190,6 +4708,8 @@
             if (dLoc) gDiff = true;
           }
           gm.hasAnyDiff = gDiff;
+          gm.hasTotalDiff = Math.abs(round4(gm.c2) - round4(gm.c1)) > 0.0001;
+          gm.isCruceUbicacion = !gm.hasTotalDiff && gDiff;
           if (gDiff) {
             diffGroups.push(g);
             groupDiffCounts[g]++;
@@ -4219,7 +4739,7 @@
           }
         }
 
-        if (diffGroups.length > 0 && !hasAnyDiff) {
+        if (diffGroups.length > 0) {
           for (let g = 1; g <= 4; g++) {
             for (const loc of ['almacen', 'bodega', 'piso', 'merma']) {
               if (entry.gMatrix[g].diffLocs[loc]) {
@@ -4235,8 +4755,32 @@
           }
         }
 
+        const isCruceUbicacion = !hasTotalDiff && hasAnyDiff;
+        const isOkStrict = !hasAnyDiff && !hasTotalDiff;
+        const isOkTotalSku = !hasTotalDiff;
+        const isProv = (entry.isProvisional || !entry.stellar);
+
         if (hasAnyDiff || diffGroups.length > 0) diffCount++;
-        if (entry.isProvisional) provCount++;
+        if (isProv) {
+          provCount++;
+        } else {
+          evalSkuCount++;
+          if (isOkStrict) okStrictCount++;
+          if (isOkTotalSku) okTotalSkuCount++;
+          if (isCruceUbicacion) cruceUbicacionCount++;
+          if (hasTotalDiff) diffTotalCount++;
+          if (hasAnyRevisar && hasTotalDiff) pendingRealDiffCount++;
+          if (hasAnyRevisar && isCruceUbicacion) pendingCruceCount++;
+          for (const loc of ['almacen', 'bodega', 'piso', 'merma']) {
+            if (!diffLocs[loc]) locOkCounts[loc]++;
+          }
+        }
+
+        let accuracyStatus = 'OK_ESTRICTO';
+        if (isProv) accuracyStatus = 'PROVISIONAL';
+        else if (hasAnyRevisar && hasTotalDiff) accuracyStatus = 'DIF_TOTAL';
+        else if (hasAnyRevisar && isCruceUbicacion) accuracyStatus = 'CRUCE_UBICACION';
+        else if (hasAnyDiff) accuracyStatus = 'AUDITADO_C3';
 
         const totalDef = hasAnyRevisar
           ? 'FALTA AUDITORÍA'
@@ -4247,6 +4791,13 @@
           totalC1,
           totalC2,
           diff,
+          hasTotalDiff,
+          isCruceUbicacion,
+          isOkStrict,
+          isOkTotalSku,
+          exactUbicStatus: isProv ? 'PROVISIONAL' : (hasAnyDiff ? 'DIFERENCIA' : 'OK'),
+          exactTotalStatus: isProv ? 'PROVISIONAL' : (hasTotalDiff ? 'DIFERENCIA' : 'OK'),
+          accuracyStatus,
           defLocs,
           diffLocs,
           diffGroups,
@@ -4256,7 +4807,26 @@
         });
       }
 
-      return { rows, diffCount, provCount, groupDiffCounts };
+      const calcPct = (num, den) => den > 0 ? +((num / den) * 100).toFixed(1) : null;
+      const accuracyStats = {
+        evalSkuCount,
+        okStrictCount,
+        okTotalSkuCount,
+        cruceUbicacionCount,
+        diffTotalCount,
+        pendingRealDiffCount,
+        pendingCruceCount,
+        pctStrict: calcPct(okStrictCount, evalSkuCount),
+        pctTotalSku: calcPct(okTotalSkuCount, evalSkuCount),
+        pctByLoc: {
+          almacen: calcPct(locOkCounts.almacen, evalSkuCount),
+          bodega: calcPct(locOkCounts.bodega, evalSkuCount),
+          piso: calcPct(locOkCounts.piso, evalSkuCount),
+          merma: calcPct(locOkCounts.merma, evalSkuCount)
+        }
+      };
+
+      return { rows, diffCount, provCount, groupDiffCounts, accuracyStats };
     }
 
     function updateAllCounters() {
@@ -4296,28 +4866,47 @@
     }
 
     function renderConsolidado4Grupos() {
-      const { rows, diffCount, provCount } = build4GroupConsolidatedModel();
+      const { rows, diffCount, provCount, accuracyStats: acc } = build4GroupConsolidatedModel();
       const gFilter = document.getElementById('filterConsGroup')?.value || 'ALL';
       const sFilter = document.getElementById('filterConsStatus')?.value || 'ALL';
       const q = (document.getElementById('filterConsSearch')?.value || '').trim().toLowerCase();
 
-      const sumTotalUnits = rows.reduce((acc, r) => acc + (typeof r.totalDef === 'number' ? r.totalDef : 0), 0);
+      const sumTotalUnits = rows.reduce((accSum, r) => accSum + (typeof r.totalDef === 'number' ? r.totalDef : 0), 0);
+      const fmtPct = (p) => p === null ? '—' : `${p.toFixed(1)}%`;
+      const colorForPct = (p) => p === null ? 'var(--text-muted)' : (p >= 95 ? 'var(--success)' : (p >= 85 ? 'var(--warning)' : 'var(--danger)'));
 
       document.getElementById('kpi-consolidado-grid').innerHTML = `
         <div class="kpi">
           <div class="kpi-label">SKUs Únicos (4 Grupos)</div>
           <div class="kpi-val">${rows.length.toLocaleString('es-VE')}</div>
-          <div class="kpi-sub">Consolidado G1 + G2 + G3 + G4</div>
+          <div class="kpi-sub">${acc.evalSkuCount} evaluables • ${provCount} provisionales</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Diferencias (C1 ≠ C2)</div>
-          <div class="kpi-val" style="color:${diffCount > 0 ? 'var(--danger)' : 'var(--success)'};">${diffCount}</div>
-          <div class="kpi-sub">Requieren revisión en Conteo 3</div>
+          <div class="kpi-label">Exactitud Total SKU</div>
+          <div class="kpi-val" style="color:${colorForPct(acc.pctTotalSku)};">${fmtPct(acc.pctTotalSku)}</div>
+          <div class="kpi-sub">${acc.okTotalSkuCount} / ${acc.evalSkuCount} cuadran neto (.TXT)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Códigos Provisionales</div>
-          <div class="kpi-val" style="color:${provCount > 0 ? 'var(--warning)' : 'var(--success)'};">${provCount}</div>
-          <div class="kpi-sub">Escaneados sin registro en DATA</div>
+          <div class="kpi-label">Exactitud Estricta (Ubic.)</div>
+          <div class="kpi-val" style="color:${colorForPct(acc.pctStrict)};">${fmtPct(acc.pctStrict)}</div>
+          <div class="kpi-sub">${acc.okStrictCount} / ${acc.evalSkuCount} iguales en 4 zonas</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cruces de Ubicación</div>
+          <div class="kpi-val" style="color:${acc.cruceUbicacionCount > 0 ? 'var(--purple)' : 'var(--success)'};">${acc.cruceUbicacionCount}</div>
+          <div class="kpi-sub">Total OK • ${acc.pendingCruceCount} pend. en C3</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Diferencias Reales</div>
+          <div class="kpi-val" style="color:${acc.diffTotalCount > 0 ? 'var(--danger)' : 'var(--success)'};">${acc.diffTotalCount}</div>
+          <div class="kpi-sub">Total C1 ≠ C2 • ${acc.pendingRealDiffCount} pend. en C3</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Exactitud por Zona</div>
+          <div class="kpi-sub" style="margin-top:5px; line-height:1.55; color:var(--text);">
+            Alm: <strong>${fmtPct(acc.pctByLoc.almacen)}</strong> • Bod: <strong>${fmtPct(acc.pctByLoc.bodega)}</strong><br/>
+            Piso: <strong>${fmtPct(acc.pctByLoc.piso)}</strong> • Merma: <strong>${fmtPct(acc.pctByLoc.merma)}</strong>
+          </div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Unidades Definitivas</div>
@@ -4332,6 +4921,10 @@
           if (r.gMatrix[gNum].c1 === 0 && r.gMatrix[gNum].c2 === 0) return false;
         }
         if (sFilter === 'DIFF' && !r.hasAnyDiff) return false;
+        if (sFilter === 'DIFF_TOTAL' && !r.hasTotalDiff) return false;
+        if (sFilter === 'CRUCE' && !r.isCruceUbicacion) return false;
+        if (sFilter === 'OK_TOTAL' && (r.isProvisional || !r.isOkTotalSku)) return false;
+        if (sFilter === 'OK_ESTRICTO' && (r.isProvisional || !r.isOkStrict)) return false;
         if (sFilter === 'PROV' && !r.isProvisional) return false;
         if (sFilter === 'OK' && (r.hasAnyRevisar || r.isProvisional)) return false;
         if (q) {
@@ -4357,10 +4950,12 @@
       const slice = filtered.slice(start, start + CONS_PAGE_SIZE);
 
       tbody.innerHTML = slice.map(r => {
-        let statusBadge = `<span class="badge badge-ok">✅ Conciliado</span>`;
+        let statusBadge = `<span class="badge badge-ok" title="Exactitud Ubicación: OK | Exactitud Total SKU: OK">✅ OK Estricto</span>`;
         if (r.isProvisional) statusBadge = `<span class="badge badge-warn">🟠 Provisional</span>`;
-        else if (r.hasAnyRevisar) statusBadge = `<span class="badge badge-danger">🚨 Revisar C3</span>`;
-        else if (r.hasAnyDiff) statusBadge = `<span class="badge badge-info">⚖️ Auditado C3</span>`;
+        else if (r.hasAnyRevisar && r.hasTotalDiff) statusBadge = `<span class="badge badge-danger" title="Exactitud Ubicación: DIFERENCIA | Exactitud Total SKU: DIFERENCIA">🚨 Dif. Total C3</span>`;
+        else if (r.hasAnyRevisar && r.isCruceUbicacion) statusBadge = `<span class="badge badge-purple" title="Exactitud Ubicación: DIFERENCIA | Exactitud Total SKU: OK">🔀 Cruce Ubic.</span>`;
+        else if (r.hasAnyDiff && r.isCruceUbicacion) statusBadge = `<span class="badge badge-info" title="Cruce de ubicación ya auditado en C3">⚖️ Cruce Auditado</span>`;
+        else if (r.hasAnyDiff) statusBadge = `<span class="badge badge-info" title="Diferencia auditada en C3">⚖️ Auditado C3</span>`;
 
         const totalDefHtml = r.totalDef === 'FALTA AUDITORÍA'
           ? `<span class="badge badge-danger">REVISAR C3</span>`
@@ -4380,7 +4975,7 @@
           : '';
 
         return `
-          <tr class="${r.isProvisional ? 'row-provisional' : (r.hasAnyRevisar ? 'row-diff' : '')}">
+          <tr class="${r.isProvisional ? 'row-provisional' : (r.hasAnyRevisar ? (r.hasTotalDiff ? 'row-diff' : 'row-cruce') : '')}">
             <td class="mono">${escapeHtml(r.barcode)}</td>
             <td style="font-weight:600;">${escapeHtml(r.product)}</td>
             <td class="mono" style="font-weight:700;">${escapeHtml(r.stellar || 'PROVISIONAL')}</td>
@@ -4415,6 +5010,13 @@
     function selectC3GroupScope(groupVal) {
       const sel = document.getElementById('filterC3Group');
       if (sel) sel.value = String(groupVal);
+      c3Page = 1;
+      renderConsolidadoTotalC3();
+    }
+
+    function setC3ModeFilter(modeVal) {
+      const sel = document.getElementById('filterC3Mode');
+      if (sel) sel.value = String(modeVal);
       c3Page = 1;
       renderConsolidadoTotalC3();
     }
@@ -4459,8 +5061,270 @@
       return `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">${badges.join('')}</div>`;
     }
 
+    function computeC3ScopeStats(rows, scope) {
+      const isSingle = scope !== 'ALL';
+      const gNum = isSingle ? Number(scope) : 0;
+      const calcPct = (num, den) => den > 0 ? +((num / den) * 100).toFixed(1) : null;
+
+      let total = 0;
+      let provCount = 0;
+      let okStrict = 0;
+      let okTotalSku = 0;
+      let diffTotal = 0;
+      let realDiff = 0;
+      let cruces = 0;
+      let auditados = 0;
+      let auditadosReal = 0;
+      let auditadosCruce = 0;
+      let pendientes = 0;
+      let pendientesReal = 0;
+      let pendientesCruce = 0;
+      const locOk = { almacen: 0, bodega: 0, piso: 0, merma: 0 };
+
+      for (const r of rows) {
+        const gm = isSingle ? r.gMatrix[gNum] : null;
+        if (isSingle && !gm.hasActivity && !gm.hasAnyDiff) continue;
+
+        const isProv = (r.isProvisional || !r.stellar);
+        if (isProv) {
+          provCount++;
+          continue;
+        }
+
+        const tDiffLocs = isSingle ? gm.diffLocs : r.diffLocs;
+        const tHasDiff = isSingle ? gm.hasAnyDiff : (r.hasAnyDiff || r.diffGroups.length > 0);
+        const tHasTotalDiff = isSingle ? gm.hasTotalDiff : r.hasTotalDiff;
+        const tIsCruce = !tHasTotalDiff && tHasDiff;
+
+        total++;
+        if (!tHasTotalDiff) okTotalSku++;
+
+        if (!tHasDiff) {
+          okStrict++;
+        } else {
+          diffTotal++;
+          if (tHasTotalDiff) realDiff++;
+          else if (tIsCruce) cruces++;
+
+          if (r.hasAnyRevisar) {
+            pendientes++;
+            if (tHasTotalDiff) pendientesReal++;
+            else if (tIsCruce) pendientesCruce++;
+          } else {
+            auditados++;
+            if (tHasTotalDiff) auditadosReal++;
+            else if (tIsCruce) auditadosCruce++;
+          }
+        }
+
+        for (const loc of ['almacen', 'bodega', 'piso', 'merma']) {
+          if (!tDiffLocs?.[loc]) locOk[loc]++;
+        }
+      }
+
+      const cerrados = okStrict + auditados;
+      return {
+        scope,
+        total,
+        provCount,
+        okStrict,
+        okTotalSku,
+        diffTotal,
+        realDiff,
+        cruces,
+        auditados,
+        auditadosReal,
+        auditadosCruce,
+        pendientes,
+        pendientesReal,
+        pendientesCruce,
+        cerrados,
+        locOk,
+        pctCierre: calcPct(cerrados, total),
+        pctAuditadas: total === 0 ? null : (diffTotal === 0 ? 100.0 : calcPct(auditados, diffTotal)),
+        pctStrict: calcPct(okStrict, total),
+        pctTotalSku: calcPct(okTotalSku, total),
+        pctByLoc: {
+          almacen: calcPct(locOk.almacen, total),
+          bodega: calcPct(locOk.bodega, total),
+          piso: calcPct(locOk.piso, total),
+          merma: calcPct(locOk.merma, total)
+        }
+      };
+    }
+
+    function renderC3AccuracyPanel(rows, groupScope) {
+      const panel = document.getElementById('c3AccuracyPanel');
+      if (!panel) return;
+
+      const s = computeC3ScopeStats(rows, groupScope);
+      const groupStats = {
+        1: computeC3ScopeStats(rows, '1'),
+        2: computeC3ScopeStats(rows, '2'),
+        3: computeC3ScopeStats(rows, '3'),
+        4: computeC3ScopeStats(rows, '4')
+      };
+
+      const fmtPct = (p) => p === null ? '—' : `${p.toFixed(1)}%`;
+      const pctWidth = (num, den) => den > 0 ? Math.max(0, Math.min(100, (num / den) * 100)).toFixed(2) : '0';
+      const barColor = (p) => p === null ? 'var(--border)' : (p >= 95 ? 'var(--success)' : (p >= 85 ? 'var(--warning)' : 'var(--danger)'));
+      const textColor = (p) => p === null ? 'var(--text-muted)' : (p >= 95 ? 'var(--success)' : (p >= 85 ? 'var(--warning)' : 'var(--danger)'));
+
+      const scopeTitle = groupScope === 'ALL' ? 'Todos los Grupos (G1–G4)' : `Grupo ${groupScope} (G${groupScope})`;
+      const buildStackedSegs = (st) => {
+        if (st.total === 0) return '';
+        return `
+          <div class="c3-seg c3-seg-ok" style="width:${pctWidth(st.okStrict, st.total)}%;" title="OK Estrictos: ${st.okStrict}"></div>
+          <div class="c3-seg c3-seg-audit" style="width:${pctWidth(st.auditados, st.total)}%;" title="Dif. Auditadas C3: ${st.auditados}"></div>
+          <div class="c3-seg c3-seg-cruce" style="width:${pctWidth(st.pendientesCruce, st.total)}%;" title="Cruces de ubicación pendientes: ${st.pendientesCruce}"></div>
+          <div class="c3-seg c3-seg-real" style="width:${pctWidth(st.pendientesReal, st.total)}%;" title="Diferencias reales pendientes: ${st.pendientesReal}"></div>
+        `;
+      };
+
+      const zones = [
+        { key: 'almacen', label: 'Almacén', mode: 'DIFF_ALMACEN' },
+        { key: 'bodega', label: 'Bodega', mode: 'DIFF_BODEGA' },
+        { key: 'piso', label: 'Piso Vta.', mode: 'DIFF_PISO' },
+        { key: 'merma', label: 'Merma', mode: 'DIFF_MERMA' }
+      ];
+
+      const zonesHtml = zones.map(z => {
+        const zp = s.pctByLoc[z.key];
+        const zOk = s.locOk[z.key];
+        const zDiff = s.total - zOk;
+        return `
+          <button type="button" class="c3-zone-card" onclick="setC3ModeFilter('${z.mode}')" title="Clic para filtrar diferencias en ${z.label}">
+            <div class="c3-zone-top">
+              <span>${z.label}</span>
+              <span style="color:${textColor(zp)};">${fmtPct(zp)}</span>
+            </div>
+            <div class="c3-bar-track thin">
+              <div class="c3-bar-fill" style="width:${zp === null ? 0 : zp}%; background:${barColor(zp)};"></div>
+            </div>
+            <div class="c3-acc-sub" style="margin-top:4px;">${zOk}/${s.total} OK${zDiff > 0 ? ` • <strong style="color:var(--danger);">${zDiff} dif</strong>` : ''}</div>
+          </button>
+        `;
+      }).join('');
+
+      const groupCardsHtml = [1, 2, 3, 4].map(g => {
+        const gs = groupStats[g];
+        const isAct = groupScope === String(g);
+        return `
+          <button type="button" class="c3-group-card ${isAct ? 'active' : ''}" onclick="selectC3GroupScope('${g}')" title="Clic para enfocar el panel y la tabla en Grupo ${g}">
+            <div class="c3-group-card-head">
+              <span>Grupo ${g}</span>
+              <span style="color:${textColor(gs.pctCierre)};">${fmtPct(gs.pctCierre)} cierre</span>
+            </div>
+            <div class="c3-stacked-bar mini">${buildStackedSegs(gs)}</div>
+            <div class="c3-group-card-stats">
+              <span>SKUs: <strong>${gs.total}</strong></span>
+              <span>Estricta: <strong>${fmtPct(gs.pctStrict)}</strong></span>
+              <span>Total: <strong>${fmtPct(gs.pctTotalSku)}</strong></span>
+            </div>
+            <div class="c3-group-card-stats" style="margin-top:2px;">
+              ${gs.pendientesReal > 0 ? `<span style="color:var(--danger); font-weight:700;">🔥 ${gs.pendientesReal} real</span>` : `<span style="color:var(--success);">🔥 0 real</span>`}
+              ${gs.pendientesCruce > 0 ? `<span style="color:var(--purple); font-weight:700;">🔀 ${gs.pendientesCruce} cruce</span>` : `<span>🔀 0 cruce</span>`}
+              ${gs.auditados > 0 ? `<span style="color:var(--primary); font-weight:700;">⚖️ ${gs.auditados} aud.</span>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      panel.innerHTML = `
+        <div class="c3-acc-panel">
+          <div class="c3-acc-head">
+            <div class="c3-acc-title">
+              <span>📊 Avance y Exactitud Dual — ${scopeTitle}</span>
+              ${groupScope !== 'ALL' ? `<button type="button" class="btn btn-sm" style="padding:2px 8px; font-size:11px;" onclick="selectC3GroupScope('ALL')">Ver Todos (G1–G4)</button>` : ''}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <span class="badge badge-info">Evaluables: ${s.total.toLocaleString('es-VE')}</span>
+              <span class="badge badge-warn">Provisionales excl.: ${s.provCount.toLocaleString('es-VE')}</span>
+            </div>
+          </div>
+
+          <div class="c3-stacked-wrap">
+            <div class="c3-stacked-top">
+              <strong>Distribución y Cierre Consolidado Total (C3)</strong>
+              <span style="font-weight:800; color:${textColor(s.pctCierre)};">
+                ${fmtPct(s.pctCierre)} cerrado (${s.cerrados} / ${s.total} SKUs)
+              </span>
+            </div>
+            <div class="c3-stacked-bar">${buildStackedSegs(s)}</div>
+            <div class="c3-legend">
+              <button type="button" class="c3-legend-btn" onclick="setC3ModeFilter('OK_ONLY')" title="Filtrar SKUs con exactitud estricta">
+                <span class="c3-dot" style="background:var(--success);"></span>
+                OK Estrictos: <strong>${s.okStrict}</strong>
+              </button>
+              <button type="button" class="c3-legend-btn" onclick="setC3ModeFilter('DIFF_ONLY')" title="Ver diferencias (incluye auditadas)">
+                <span class="c3-dot" style="background:var(--primary);"></span>
+                Dif. Auditadas C3: <strong>${s.auditados}</strong>
+              </button>
+              <button type="button" class="c3-legend-btn" onclick="setC3ModeFilter('PENDING_CRUCE')" title="Filtrar cruces de ubicación pendientes">
+                <span class="c3-dot" style="background:var(--purple);"></span>
+                Cruces pend.: <strong>${s.pendientesCruce}</strong>
+              </button>
+              <button type="button" class="c3-legend-btn" onclick="setC3ModeFilter('PENDING_REAL')" title="Filtrar diferencias reales pendientes">
+                <span class="c3-dot" style="background:var(--danger);"></span>
+                Dif. Reales pend.: <strong>${s.pendientesReal}</strong>
+              </button>
+            </div>
+          </div>
+
+          <div class="c3-acc-grid">
+            <div class="c3-acc-card">
+              <div class="c3-acc-card-top">
+                <span class="c3-acc-label">Cierre C3</span>
+                <span class="c3-acc-pct" style="color:${textColor(s.pctCierre)};">${fmtPct(s.pctCierre)}</span>
+              </div>
+              <div class="c3-bar-track">
+                <div class="c3-bar-fill" style="width:${s.pctCierre === null ? 0 : s.pctCierre}%; background:${barColor(s.pctCierre)};"></div>
+              </div>
+              <div class="c3-acc-sub">${s.cerrados} / ${s.total} listos • ${s.pendientes} pend. por auditar</div>
+            </div>
+
+            <div class="c3-acc-card">
+              <div class="c3-acc-card-top">
+                <span class="c3-acc-label">Dif. Auditadas</span>
+                <span class="c3-acc-pct" style="color:${textColor(s.pctAuditadas)};">${fmtPct(s.pctAuditadas)}</span>
+              </div>
+              <div class="c3-bar-track">
+                <div class="c3-bar-fill" style="width:${s.pctAuditadas === null ? 0 : s.pctAuditadas}%; background:${barColor(s.pctAuditadas)};"></div>
+              </div>
+              <div class="c3-acc-sub">${s.diffTotal === 0 ? (s.total > 0 ? 'Sin diferencias detectadas' : 'Sin SKUs evaluables') : `${s.auditados} / ${s.diffTotal} resueltas (${s.realDiff} real, ${s.cruces} cruce)`}</div>
+            </div>
+
+            <div class="c3-acc-card">
+              <div class="c3-acc-card-top">
+                <span class="c3-acc-label">Exactitud Estricta</span>
+                <span class="c3-acc-pct" style="color:${textColor(s.pctStrict)};">${fmtPct(s.pctStrict)}</span>
+              </div>
+              <div class="c3-bar-track">
+                <div class="c3-bar-fill" style="width:${s.pctStrict === null ? 0 : s.pctStrict}%; background:${barColor(s.pctStrict)};"></div>
+              </div>
+              <div class="c3-acc-sub">${s.okStrict} / ${s.total} iguales en las 4 zonas</div>
+            </div>
+
+            <div class="c3-acc-card">
+              <div class="c3-acc-card-top">
+                <span class="c3-acc-label">Exactitud Total SKU</span>
+                <span class="c3-acc-pct" style="color:${textColor(s.pctTotalSku)};">${fmtPct(s.pctTotalSku)}</span>
+              </div>
+              <div class="c3-bar-track">
+                <div class="c3-bar-fill" style="width:${s.pctTotalSku === null ? 0 : s.pctTotalSku}%; background:${barColor(s.pctTotalSku)};"></div>
+              </div>
+              <div class="c3-acc-sub">${s.okTotalSku} / ${s.total} cuadran neto (.TXT incl. ${s.cruces} cruce${s.cruces === 1 ? '' : 's'})</div>
+            </div>
+          </div>
+
+          <div class="c3-zone-strip">${zonesHtml}</div>
+          <div class="c3-group-strip">${groupCardsHtml}</div>
+        </div>
+      `;
+    }
+
     function renderConsolidadoTotalC3() {
-      const { rows, diffCount, groupDiffCounts } = build4GroupConsolidatedModel();
+      const { rows, diffCount, groupDiffCounts, accuracyStats: acc } = build4GroupConsolidatedModel();
       const groupScope = document.getElementById('filterC3Group')?.value || 'ALL';
       const mode = document.getElementById('filterC3Mode')?.value || 'DIFF_ONLY';
       const q = (document.getElementById('filterC3Search')?.value || '').trim().toLowerCase();
@@ -4468,6 +5332,7 @@
       // Actualizar barra rápida de diferencias por grupo
       const summaryBar = document.getElementById('c3GroupDiffSummaryBar');
       if (summaryBar) {
+        const scopeStatsNow = computeC3ScopeStats(rows, groupScope);
         const makeChip = (val, label, count) => {
           const isActive = groupScope === String(val);
           const hasDiffs = count > 0;
@@ -4482,8 +5347,13 @@
           makeChip('1', 'Grupo 1', groupDiffCounts[1]) +
           makeChip('2', 'Grupo 2', groupDiffCounts[2]) +
           makeChip('3', 'Grupo 3', groupDiffCounts[3]) +
-          makeChip('4', 'Grupo 4', groupDiffCounts[4]);
+          makeChip('4', 'Grupo 4', groupDiffCounts[4]) +
+          `<span class="badge badge-danger" style="margin-left:auto;">🔥 Dif. Total: ${scopeStatsNow.pendientesReal} pend.</span>` +
+          `<span class="badge badge-purple">🔀 Cruce Ubic.: ${scopeStatsNow.pendientesCruce} pend.</span>`;
       }
+
+      // Renderizar panel de barras de progreso y porcentajes
+      renderC3AccuracyPanel(rows, groupScope);
 
       // Actualizar encabezados según el grupo seleccionado
       const scopeTag = groupScope === 'ALL' ? '' : ` G${groupScope}`;
@@ -4504,10 +5374,18 @@
 
         const targetDiffLocs = isSingleGroup ? r.gMatrix[gNum].diffLocs : r.diffLocs;
         const targetHasDiff = isSingleGroup ? r.gMatrix[gNum].hasAnyDiff : (r.hasAnyDiff || r.diffGroups.length > 0);
+        const targetHasTotalDiff = isSingleGroup ? r.gMatrix[gNum].hasTotalDiff : r.hasTotalDiff;
+        const targetIsCruce = !targetHasTotalDiff && targetHasDiff;
 
         if (isSingleGroup && !r.gMatrix[gNum].hasActivity && !targetHasDiff) return false;
         if (mode === 'DIFF_ONLY' && !targetHasDiff) return false;
-        if (mode === 'PENDING_C3' && !r.hasAnyRevisar) return false;
+        if (mode === 'DIFF_TOTAL' && !targetHasTotalDiff) return false;
+        if (mode === 'CRUCE_UBIC' && !targetIsCruce) return false;
+        if (mode === 'PENDING_C3' && !(r.hasAnyRevisar && (!isSingleGroup || targetHasDiff))) return false;
+        if (mode === 'PENDING_REAL' && !(r.hasAnyRevisar && targetHasTotalDiff)) return false;
+        if (mode === 'PENDING_CRUCE' && !(r.hasAnyRevisar && targetIsCruce)) return false;
+        if (mode === 'OK_ONLY' && (r.isProvisional || targetHasDiff)) return false;
+        if (mode === 'OK_TOTAL' && (r.isProvisional || targetHasTotalDiff)) return false;
         if (mode === 'DIFF_ALMACEN' && !targetDiffLocs?.almacen) return false;
         if (mode === 'DIFF_BODEGA' && !targetDiffLocs?.bodega) return false;
         if (mode === 'DIFF_PISO' && !targetDiffLocs?.piso) return false;
@@ -4528,8 +5406,9 @@
         const emptyScopeMsg = isSingleGroup
           ? `en <strong>Grupo ${gNum}</strong>`
           : 'en los 4 grupos';
+        const emptyWord = (mode === 'OK_ONLY' || mode === 'OK_TOTAL' || mode === 'ALL') ? 'registros' : 'diferencias';
         tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--text-muted);">
-          ✅ No hay diferencias ${emptyScopeMsg} con el filtro seleccionado.
+          ✅ No hay ${emptyWord} ${emptyScopeMsg} con el filtro seleccionado.
         </td></tr>`;
         if (pagBox) pagBox.innerHTML = '';
         return;
@@ -4564,13 +5443,16 @@
           : `<strong style="color:var(--success);">${fmtNum(r.totalDef)}</strong>`;
 
         const originBadges = buildGroupOriginBadgesHtml(r, groupScope);
+        const auditTypeBadge = r.isCruceUbicacion
+          ? `<span class="badge badge-purple" style="margin-left:5px;">🔀 Cruce Ubic. (Total OK)</span>`
+          : (r.hasTotalDiff ? `<span class="badge badge-danger" style="margin-left:5px;">🔥 Dif. Total (${r.diff > 0 ? '+' : ''}${fmtNum(r.diff)})</span>` : '');
 
         return `
-          <tr class="${r.hasAnyRevisar ? 'row-diff' : ''}">
+          <tr class="${r.hasAnyRevisar ? (r.hasTotalDiff ? 'row-diff' : 'row-cruce') : ''}">
             <td class="mono" style="font-weight:700;">${escapeHtml(r.stellar)}</td>
             <td class="mono">${escapeHtml(r.barcode)}</td>
             <td style="min-width:240px;">
-              <div style="font-weight:600;">${escapeHtml(r.product)}</div>
+              <div style="font-weight:600;">${escapeHtml(r.product)}${auditTypeBadge}</div>
               ${originBadges}
             </td>
             <td class="num-right mono">${cellPair('almacen')}</td>
@@ -4792,10 +5674,10 @@
 
     function getPendingDiffRowsForScope(rows, scope) {
       if (scope === 'ALL') {
-        return rows.filter(r => r.hasAnyRevisar);
+        return rows.filter(r => STRICT_TXT_BLOCK_BY_LOCATION ? r.hasAnyRevisar : (r.hasAnyRevisar && r.hasTotalDiff));
       }
       const gNum = Number(scope) || 1;
-      return rows.filter(r => r.gMatrix[gNum]?.hasAnyDiff && r.hasAnyRevisar);
+      return rows.filter(r => r.gMatrix[gNum]?.hasAnyDiff && r.hasAnyRevisar && (STRICT_TXT_BLOCK_BY_LOCATION || r.gMatrix[gNum]?.hasTotalDiff));
     }
 
     function getCargaStellarLines() {
@@ -4837,14 +5719,19 @@
             if (conteoScope === '1') qtyToUse = r.totalC1;
             else if (conteoScope === '2') qtyToUse = r.totalC2;
             else {
-              if (typeof r.totalDef !== 'number') continue;
-              qtyToUse = r.totalDef;
+              if (typeof r.totalDef === 'number') {
+                qtyToUse = r.totalDef;
+              } else if (!STRICT_TXT_BLOCK_BY_LOCATION && !r.hasTotalDiff) {
+                qtyToUse = r.totalC2;
+              } else {
+                continue;
+              }
             }
           } else {
             const gNum = Number(scope);
             const gm = r.gMatrix[gNum];
             if (!gm.hasActivity && gm.c1 === 0 && gm.c2 === 0) continue;
-            if (gm.hasAnyDiff && r.hasAnyRevisar) continue;
+            if (gm.hasAnyDiff && r.hasAnyRevisar && (STRICT_TXT_BLOCK_BY_LOCATION || gm.hasTotalDiff)) continue;
             let otherActive = false;
             for (let og = 1; og <= 4; og++) {
               if (og !== gNum && (r.gMatrix[og].hasActivity || r.gMatrix[og].c1 > 0 || r.gMatrix[og].c2 > 0)) {
@@ -5085,13 +5972,13 @@
               </thead>
               <tbody>
                 ${slice.map(r => `
-                  <tr class="row-diff">
+                  <tr class="${r.hasTotalDiff ? 'row-diff' : 'row-cruce'}">
                     <td class="mono" style="font-weight:700;">${escapeHtml(r.stellar || 'PROVISIONAL')}</td>
                     <td style="font-weight:600;">${escapeHtml(r.product)}</td>
-                    <td><span class="badge badge-danger">${r.diffGroups.length ? r.diffGroups.map(g => 'G' + g).join(', ') : 'Global'}</span></td>
+                    <td><span class="badge ${r.hasTotalDiff ? 'badge-danger' : 'badge-purple'}">${r.diffGroups.length ? r.diffGroups.map(g => 'G' + g).join(', ') : 'Global'}</span></td>
                     <td class="num-right mono">${fmtNum(r.totalC1)}</td>
                     <td class="num-right mono">${fmtNum(r.totalC2)}</td>
-                    <td><span class="badge badge-danger">FALTA REVISAR</span></td>
+                    <td><span class="badge ${r.hasTotalDiff ? 'badge-danger' : 'badge-purple'}">${r.hasTotalDiff ? 'DIF. TOTAL' : 'CRUCE UBIC.'}</span></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -6660,10 +7547,10 @@
         return;
       }
       const wb = XLSX.utils.book_new();
-      const { rows } = build4GroupConsolidatedModel();
+      const { rows, accuracyStats: acc } = build4GroupConsolidatedModel();
 
       const consAoa = [
-        ['Codigo_Barra', 'Codigo_Stellar', 'Producto', 'Dep', 'Grupo', 'G1_C1', 'G1_C2', 'G2_C1', 'G2_C2', 'G3_C1', 'G3_C2', 'G4_C1', 'G4_C2', 'Total_C1', 'Total_C2', 'Diferencia', 'Almacen_Def', 'Bodega_Def', 'Piso_Venta_Def', 'Merma_Def', 'Total_Definitivo', 'Estado'],
+        ['Codigo_Barra', 'Codigo_Stellar', 'Producto', 'Dep', 'Grupo', 'G1_C1', 'G1_C2', 'G2_C1', 'G2_C2', 'G3_C1', 'G3_C2', 'G4_C1', 'G4_C2', 'Total_C1', 'Total_C2', 'Diferencia', 'Almacen_Def', 'Bodega_Def', 'Piso_Venta_Def', 'Merma_Def', 'Total_Definitivo', 'Exactitud_Ubicacion', 'Exactitud_Total_SKU', 'Clasificacion_C3', 'Estado'],
         ...rows.map(r => [
           r.barcode, r.stellar, r.product, r.dept, r.group,
           r.gMatrix[1].c1, r.gMatrix[1].c2,
@@ -6673,10 +7560,27 @@
           r.totalC1, r.totalC2, r.diff,
           r.defLocs.almacen, r.defLocs.bodega, r.defLocs.piso, r.defLocs.merma,
           r.totalDef,
-          r.isProvisional ? 'PROVISIONAL' : (r.hasAnyRevisar ? 'REVISAR' : 'OK')
+          r.exactUbicStatus,
+          r.exactTotalStatus,
+          r.isProvisional ? 'PROVISIONAL' : (r.hasTotalDiff ? (r.hasAnyRevisar ? 'DIF. TOTAL' : 'DIF. TOTAL (AUDITADA)') : (r.isCruceUbicacion ? (r.hasAnyRevisar ? 'CRUCE UBICACION' : 'CRUCE (AUDITADO)') : 'OK ESTRICTO')),
+          r.isProvisional ? 'PROVISIONAL' : (r.hasAnyRevisar ? (r.hasTotalDiff ? 'REVISAR' : 'CRUCE UBICACION') : 'OK')
         ])
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(consAoa), 'Consolidado_4Grupos');
+
+      const resAoa = [
+        ['Indicador', 'Valor', 'Detalle'],
+        ['SKUs Evaluables (con Stellar)', acc.evalSkuCount, 'Excluye provisionales'],
+        ['Exactitud Total SKU (%)', acc.pctTotalSku === null ? 'N/A' : acc.pctTotalSku, `${acc.okTotalSkuCount} / ${acc.evalSkuCount} cuadran neto`],
+        ['Exactitud Estricta por Ubicación (%)', acc.pctStrict === null ? 'N/A' : acc.pctStrict, `${acc.okStrictCount} / ${acc.evalSkuCount} coinciden en 4 zonas`],
+        ['Cruces de Ubicación', acc.cruceUbicacionCount, `${acc.pendingCruceCount} pendientes en C3`],
+        ['Diferencias Reales (Total C1 ≠ C2)', acc.diffTotalCount, `${acc.pendingRealDiffCount} pendientes en C3`],
+        ['Exactitud Almacén (%)', acc.pctByLoc.almacen === null ? 'N/A' : acc.pctByLoc.almacen, 'Sin diferencia global ni por grupo'],
+        ['Exactitud Bodega (%)', acc.pctByLoc.bodega === null ? 'N/A' : acc.pctByLoc.bodega, 'Sin diferencia global ni por grupo'],
+        ['Exactitud Piso de Venta (%)', acc.pctByLoc.piso === null ? 'N/A' : acc.pctByLoc.piso, 'Sin diferencia global ni por grupo'],
+        ['Exactitud Merma (%)', acc.pctByLoc.merma === null ? 'N/A' : acc.pctByLoc.merma, 'Sin diferencia global ni por grupo']
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resAoa), 'Resumen_Exactitud');
 
       for (const sName of ALL_GROUP_SHEETS) {
         const list = state.sheets[sName] || [];
@@ -7368,6 +8272,263 @@
         startCamera();
       };
     })();
+  
+    /* =========================================================================
+       MÓDULO DUAL: DATA TIENDA SAN DIEGO (PRINCIPAL) -> DATA GLOBAL (SECUNDARIA)
+       + SELECTOR JERÁRQUICO DEPARTAMENTO / GRUPO / SUB GRUPO POR GRUPO
+       ========================================================================= */
+    let globalDataMapByStellar = new Map();
+    let globalDataMapByBarcode = new Map();
+
+    function idbWriteGlobalData(arr) {
+      openAppIDB().then((db) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(Array.isArray(arr) ? arr : [], 'dataMaestroGlobal');
+      }).catch(() => {});
+    }
+
+    function idbReadGlobalData() {
+      return openAppIDB().then((db) => new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get('dataMaestroGlobal');
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      })).catch(() => []);
+    }
+
+    function rebuildGlobalDataIndexes() {
+      globalDataMapByStellar.clear();
+      globalDataMapByBarcode.clear();
+      if (!Array.isArray(state.globalData)) state.globalData = [];
+      for (const item of state.globalData) {
+        const s = padStellar6(item.stellar);
+        if (s) {
+          item.stellar = s;
+          globalDataMapByStellar.set(s, item);
+          const sNo = s.replace(/^0+/, '');
+          if (sNo && !globalDataMapByStellar.has(sNo)) globalDataMapByStellar.set(sNo, item);
+        }
+        for (const b of splitBarcodes(item.barcode)) {
+          globalDataMapByBarcode.set(b, item);
+          const bNo = b.replace(/^0+/, '');
+          if (bNo && !globalDataMapByBarcode.has(bNo)) globalDataMapByBarcode.set(bNo, item);
+        }
+      }
+      const cntEl = document.getElementById('cnt-data-global');
+      if (cntEl) cntEl.textContent = String(state.globalData.length);
+    }
+
+    function lookupGlobalMaster(code) {
+      const c = normCode(code);
+      if (!c) return null;
+      const cPad = padStellar6(c);
+      const cNo = c.replace(/^0+/, '');
+      return globalDataMapByBarcode.get(c)
+        || (cNo ? globalDataMapByBarcode.get(cNo) : null)
+        || globalDataMapByStellar.get(cPad)
+        || globalDataMapByStellar.get(c)
+        || (cNo ? globalDataMapByStellar.get(cNo) : null)
+        || null;
+    }
+
+    function handleGlobalDataFileImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          let rows = [];
+          const name = file.name.toLowerCase();
+          if (name.endsWith('.csv') || name.endsWith('.txt')) {
+            const text = String(e.target.result || '');
+            rows = text.split(/\r?\n/).map(l => l.split(/[;\t,]/));
+          } else if (typeof XLSX !== 'undefined') {
+            const wb = XLSX.read(e.target.result, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          }
+          const parsed = [];
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || r.length < 2) continue;
+            const st = padStellar6(r[0]);
+            const bc = normCode(r[1]) || '-';
+            const pr = String(r[2] || '').trim();
+            if (!st && !pr) continue;
+            parsed.push({
+              stellar: st, barcode: bc, product: pr,
+              dept: String(r[3] || '').trim(),
+              group: String(r[4] || '').trim(),
+              subgroup: String(r[5] || '').trim()
+            });
+          }
+          state.globalData = parsed;
+          rebuildGlobalDataIndexes();
+          idbWriteGlobalData(state.globalData);
+          renderGlobalDataTable();
+          toast(`🌐 DATA Maestra Global cargada: ${parsed.length} SKUs`, 'success');
+        } catch (err) {
+          toast('Error al importar DATA Maestra Global', 'danger');
+        }
+      };
+      if (file.name.toLowerCase().endsWith('.csv') || file.name.toLowerCase().endsWith('.txt')) {
+        reader.readAsText(file);
+      } else {
+        reader.readAsArrayBuffer(file);
+      }
+      event.target.value = '';
+    }
+
+    function clearGlobalDataOnly() {
+      if (!confirm('¿Vaciar DATA Maestra Global?')) return;
+      state.globalData = [];
+      rebuildGlobalDataIndexes();
+      idbWriteGlobalData([]);
+      renderGlobalDataTable();
+      toast('DATA Maestra Global vaciada.', 'warn');
+    }
+
+    function renderGlobalDataTable() {
+      const tbody = document.getElementById('tbody-data-global');
+      if (!tbody) return;
+      const q = (document.getElementById('searchGlobalDataInput')?.value || '').trim();
+      const src = Array.isArray(state.globalData) ? state.globalData : [];
+      const filtered = q ? src.filter(d => matchesSmartTokens([d.stellar, d.barcode, d.product, d.dept, d.group, d.subgroup], q)) : src;
+      const slice = filtered.slice(0, 100);
+      if (slice.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">Sin registros en DATA Maestra Global.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = slice.map((d, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="mono">${escapeHtml(d.stellar)}</td>
+          <td class="mono">${escapeHtml(d.barcode)}</td>
+          <td>${escapeHtml(d.product)}</td>
+          <td>${escapeHtml(d.dept)}</td>
+          <td>${escapeHtml(d.group)}</td>
+          <td>${escapeHtml(d.subgroup)}</td>
+        </tr>`).join('');
+    }
+
+    function promptAddFromGlobalToStore(item) {
+      const msg = `El SKU "${item.product}" (Stellar: ${item.stellar}) NO existe en la Data de la Tienda San Diego, pero se encontró en la DATA Maestra Global.\n\n¿Deseas agregarlo a la Data de San Diego y al conteo actual?`;
+      if (!confirm(msg)) return false;
+      const newStoreItem = { ...item };
+      state.data.push(newStoreItem);
+      rebuildDataIndexes();
+      idbWriteDataMaestro(state.data);
+      refreshCategoryPickerOptions();
+      toast(`✅ Agregado a San Diego: ${item.product}`, 'success');
+      return true;
+    }
+
+    function refreshCategoryPickerOptions() {
+      const numEl = document.getElementById('catPickerGroupNum');
+      if (numEl) numEl.textContent = String(state.activeGroup || 1);
+      const q = (document.getElementById('catPickerSearch')?.value || '').trim().toUpperCase();
+      const deptSel = document.getElementById('catPickerDept');
+      const grpSel = document.getElementById('catPickerGroup');
+      const subSel = document.getElementById('catPickerSubgroup');
+      if (!deptSel || !grpSel || !subSel) return;
+
+      const prevD = deptSel.value;
+      const prevG = grpSel.value;
+      const prevS = subSel.value;
+
+      const depts = Array.from(new Set(state.data.map(r => String(r.dept || '').trim()).filter(Boolean)))
+        .filter(d => !q || d.toUpperCase().includes(q)).sort();
+      deptSel.innerHTML = '<option value="">-- Todos --</option>' + depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      if (depts.includes(prevD)) deptSel.value = prevD;
+
+      const baseG = state.data.filter(r => (!deptSel.value || String(r.dept || '').trim() === deptSel.value));
+      const grps = Array.from(new Set(baseG.map(r => String(r.group || '').trim()).filter(Boolean)))
+        .filter(g => !q || g.toUpperCase().includes(q)).sort();
+      grpSel.innerHTML = '<option value="">-- Todos --</option>' + grps.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      if (grps.includes(prevG)) grpSel.value = prevG;
+
+      const baseS = baseG.filter(r => (!grpSel.value || String(r.group || '').trim() === grpSel.value));
+      const subs = Array.from(new Set(baseS.map(r => String(r.subgroup || '').trim()).filter(Boolean)))
+        .filter(s => !q || s.toUpperCase().includes(q)).sort();
+      subSel.innerHTML = '<option value="">-- Todos --</option>' + subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (subs.includes(prevS)) subSel.value = prevS;
+
+      updateCatPickerMatchCount();
+    }
+
+    function onCatPickerDeptChange() { refreshCategoryPickerOptions(); }
+    function onCatPickerGroupChange() { refreshCategoryPickerOptions(); }
+
+    function getMatchingStoreSkusForPicker() {
+      const d = document.getElementById('catPickerDept')?.value || '';
+      const g = document.getElementById('catPickerGroup')?.value || '';
+      const s = document.getElementById('catPickerSubgroup')?.value || '';
+      if (!d && !g && !s) return [];
+      return state.data.filter(r =>
+        (!d || String(r.dept || '').trim() === d) &&
+        (!g || String(r.group || '').trim() === g) &&
+        (!s || String(r.subgroup || '').trim() === s)
+      );
+    }
+
+    function updateCatPickerMatchCount() {
+      const el = document.getElementById('catPickerMatchPreview');
+      if (!el) return;
+      const matches = getMatchingStoreSkusForPicker();
+      el.textContent = matches.length > 0
+        ? `✅ ${matches.length} SKUs encontrados en Tienda San Diego listos para halar al Grupo ${state.activeGroup}.`
+        : 'Selecciona al menos un Departamento, Grupo o Sub Grupo para ver cuántos SKUs coinciden en San Diego.';
+    }
+
+    function pullMatchingSkusToActiveGroup(bothConteos = true) {
+      const matches = getMatchingStoreSkusForPicker();
+      if (matches.length === 0) {
+        toast('Selecciona una categoría válida con SKUs en San Diego.', 'warn');
+        return;
+      }
+      const targetSheets = bothConteos
+        ? [`G${state.activeGroup}_Conteo_1`, `G${state.activeGroup}_Conteo_2`]
+        : [getActiveSheetName()];
+
+      let addedTotal = 0;
+      for (const sh of targetSheets) {
+        if (!state.sheets[sh]) state.sheets[sh] = [];
+        const existingSt = new Set(state.sheets[sh].map(r => padStellar6(r.stellar)).filter(Boolean));
+        for (const m of matches) {
+          const st = padStellar6(m.stellar);
+          if (st && existingSt.has(st)) continue;
+          state.sheets[sh].push({
+            id: uid(),
+            stellar: st,
+            barcode: m.barcode || '-',
+            product: m.product || '',
+            dept: m.dept || '',
+            group: m.group || '',
+            subgroup: m.subgroup || '',
+            almacen: 0, bodega: 0, piso: 0, merma: 0,
+            estado: 'Sincronizado'
+          });
+          if (st) existingSt.add(st);
+          addedTotal++;
+        }
+      }
+      saveStateNow();
+      updateGroupSelectorVisuals();
+      renderActiveSheetTable();
+      toast(`⚡ ${addedTotal} registros halados al Grupo ${state.activeGroup} (${targetSheets.join(' y ')})`, 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      idbReadGlobalData().then(arr => {
+        if (arr && arr.length) {
+          state.globalData = arr;
+          rebuildGlobalDataIndexes();
+          renderGlobalDataTable();
+        }
+      });
+      setTimeout(refreshCategoryPickerOptions, 450);
+    });
+
   </script>
 </body>
 </html>
