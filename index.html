@@ -3531,33 +3531,42 @@
         return;
       }
 
-      // Segunda búsqueda: solo en Data Maestra (state.globalData)
+      // Segunda búsqueda: DATA_GLOBAL + fallback a DATA_MAESTRO (state.data) si está fuera de la ficha
       const globalMatches = [];
+      const seenCatalogKeys = new Set();
       const gSrc = Array.isArray(state.globalData) ? state.globalData : [];
-      for (let i = 0; i < gSrc.length; i++) {
-        const g = gSrc[i];
-        const gStRaw = String(g.stellar || '');
-        const gSt6 = padStellar6(gStRaw);
-        const gBcRaw = String(g.barcode || '');
-        const gPrRaw = String(g.product || '');
-        let gScore = 10;
-        if ((gStRaw && gStRaw.toLowerCase() === qCompact) || (qPad6 && gSt6 === qPad6) || (gBcRaw && splitBarcodes(gBcRaw).map(b => b.toLowerCase()).includes(qCompact))) {
-          gScore = 0;
-        } else if (matchesSmartTokens([gStRaw, gSt6, gBcRaw, gPrRaw, g.dept || '', g.group || '', g.subgroup || ''], rawQ)) {
-          const gPrNorm = normalizeSearchText(gPrRaw);
-          gScore = (gStRaw.toLowerCase().startsWith(qCompact) || gBcRaw.toLowerCase().startsWith(qCompact) || gPrNorm.startsWith(qNorm)) ? 1 : 2;
-        } else {
-          continue;
+      const dSrc = Array.isArray(state.data) ? state.data : [];
+      const scanCatalogSource = (srcArr, srcTag) => {
+        for (let i = 0; i < srcArr.length; i++) {
+          const g = srcArr[i];
+          const gStRaw = String(g.stellar || '');
+          const gSt6 = padStellar6(gStRaw);
+          const gBcRaw = String(g.barcode || '');
+          const gPrRaw = String(g.product || '');
+          const dedupKey = gSt6 ? `ST:${gSt6}` : (gBcRaw && gBcRaw !== '-' ? `BC:${gBcRaw}` : '');
+          if (dedupKey && seenCatalogKeys.has(dedupKey)) continue;
+          let gScore = 10;
+          if ((gStRaw && gStRaw.toLowerCase() === qCompact) || (qPad6 && gSt6 === qPad6) || (gBcRaw && splitBarcodes(gBcRaw).map(b => b.toLowerCase()).includes(qCompact))) {
+            gScore = 0;
+          } else if (matchesSmartTokens([gStRaw, gSt6, gBcRaw, gPrRaw, g.dept || '', g.group || '', g.subgroup || ''], rawQ)) {
+            const gPrNorm = normalizeSearchText(gPrRaw);
+            gScore = (gStRaw.toLowerCase().startsWith(qCompact) || gBcRaw.toLowerCase().startsWith(qCompact) || gPrNorm.startsWith(qNorm)) ? 1 : 2;
+          } else {
+            continue;
+          }
+          if (dedupKey) seenCatalogKeys.add(dedupKey);
+          globalMatches.push({ item: g, score: gScore, srcTag });
+          if (globalMatches.length >= 40 && gScore > 0) break;
         }
-        globalMatches.push({ item: g, score: gScore });
-        if (globalMatches.length >= 40 && gScore > 0) break;
-      }
+      };
+      scanCatalogSource(gSrc, 'DATA_GLOBAL');
+      scanCatalogSource(dSrc, 'DATA_MAESTRO');
 
       if (globalMatches.length > 0) {
         globalMatches.sort((a, b) => a.score - b.score || String(a.item.product || '').localeCompare(String(b.item.product || '')));
         const gTop = globalMatches.slice(0, 15);
         drop.innerHTML = `<div style="padding:8px 12px; font-size:11px; color:var(--warning); font-weight:700; border-bottom:1px solid var(--border);">
-          ⚠️ No está en la ficha ${getActiveSheetName()} — Encontrado en Data Maestra (pertenece a otro Depto./Grupo; al elegir te preguntará si deseas agregarlo a la ficha):
+          ⚠️ No está en la ficha ${getActiveSheetName()} — Encontrado fuera de la ficha (al elegir te pedirá confirmación antes de agregar):
         </div>` + gTop.map((m, idx) => {
           const it = m.item;
           const stLabel = escapeHtml(padStellar6(it.stellar) || 'S/C');
@@ -3565,6 +3574,7 @@
           const deptVal = it.dept ? escapeHtml(it.dept) : 'Sin Depto.';
           const grpVal = it.group ? escapeHtml(it.group) : '';
           const subVal = it.subgroup ? escapeHtml(it.subgroup) : '';
+          const badgeTxt = m.srcTag === 'DATA_MAESTRO' ? 'DATA TIENDA' : 'DATA GLOBAL';
           return `
             <div class="ls-item ${idx === 0 ? 'active' : ''}"
               data-source="GLOBAL"
@@ -3578,7 +3588,7 @@
                   <span class="code-pill-stellar">Stellar: ${stLabel}</span>
                   ${bcVal ? `<span class="code-pill-barra">Barra: ${bcVal}</span>` : ''}
                   <span class="code-pill-dept">• Depto: ${deptVal}${grpVal ? ` / ${grpVal}` : ''}${subVal ? ` / ${subVal}` : ''}</span>
-                  <span class="badge badge-warn" style="margin-left:auto;">DATA MAESTRA</span>
+                  <span class="badge badge-warn" style="margin-left:auto;">${badgeTxt}</span>
                 </div>
               </div>
             </div>
@@ -3589,7 +3599,7 @@
       }
 
       drop.innerHTML = `<div style="padding:10px 12px; color:var(--warning); font-weight:700;">
-        Sin coincidencias en la ficha ${getActiveSheetName()} ni en Data Maestra (${gSrc.length.toLocaleString('es-VE')} SKUs). Presiona <strong>Enter</strong> para registrar "${escapeHtml(rawQ)}" como <strong>Provisional</strong> en ${getActiveSheetName()}.
+        Sin coincidencias en la ficha ${getActiveSheetName()}, DATA_MAESTRO (${dSrc.length.toLocaleString('es-VE')}) ni DATA_GLOBAL (${gSrc.length.toLocaleString('es-VE')}). Presiona <strong>Enter</strong> para registrar "${escapeHtml(rawQ)}" como <strong>Provisional</strong> (te pedirá confirmación).
       </div>`;
       drop.classList.add('open');
     }
@@ -3849,11 +3859,13 @@
         return;
       }
       if (event.key === 'Escape') {
+        if (isGlobalWarningModalOpen()) return;
         clearScannerBox();
         return;
       }
       if (event.key === 'Enter') {
         event.preventDefault();
+        if (isGlobalWarningModalOpen()) return;
         clearTimeout(scannerDropdownTimer);
         const rawCode = normCode(document.getElementById('scannerInputMain')?.value);
         if (!rawCode) return;
@@ -3881,7 +3893,7 @@
           }
         }
 
-        // 3) No está en DATA_MAESTRO ni en la lista -> guardar como Provisional
+        // 3) No está en la ficha -> validar en DATA_GLOBAL / DATA_MAESTRO o pedir confirmación como Provisional
         processScannerSubmit(rawCode);
       }
     }
@@ -3912,8 +3924,44 @@
       return names[locKey] || locKey;
     }
 
+    function isGlobalWarningModalOpen() {
+      const backdrop = document.getElementById('globalWarningModal');
+      return Boolean(_globalWarningResolver || (backdrop && backdrop.classList.contains('open')));
+    }
+
+    function enqueueSiblingRowSyncEvent(shName, grpNum, rowData, targetLoc = 'piso', createdAt = Date.now()) {
+      const conteoNum = shName.endsWith('_2') ? 2 : 1;
+      const evId = generateUniqueEventId();
+      const operatorName = (sessionState.active && sessionState.name)
+        ? sessionState.name
+        : (document.getElementById('cfgUserName')?.value.trim() || state.userName);
+      persistentEventQueue.push({
+        uuid: evId,
+        id_evento: evId,
+        hoja_conteo: shName,
+        grupo_num: grpNum,
+        conteo_num: conteoNum,
+        codigo_barra: rowData.barcode || '-',
+        codigo_stellar: padStellar6(rowData.stellar || ''),
+        producto: rowData.product || '',
+        dep: rowData.dept || '',
+        grupo: rowData.group || '',
+        subgrupo: rowData.subgroup || '',
+        ubicacion: locFrontendToCloud(targetLoc),
+        cantidad: 0,
+        modo: 'add',
+        valores: null,
+        force: true,
+        estado: rowData.estado || 'Sincronizado',
+        equipo: `${deviceTag} (${operatorName})`,
+        created_at: createdAt
+      });
+      return evId;
+    }
+
     async function processScannerSubmit(forcedCode = null, forcedRowId = null) {
       clearTimeout(scannerDropdownTimer);
+      if (isGlobalWarningModalOpen()) return;
       const input = document.getElementById('scannerInputMain');
       const drop = document.getElementById('scannerDropMain');
       const targetLoc = document.getElementById('scanTargetLocMain')?.value || 'piso';
@@ -3940,29 +3988,42 @@
       const sheetName = getActiveSheetName();
       const activeList = getActiveSheetList();
       const rawPad6 = padStellar6(rawCode);
+      const grpNumActive = Number(sessionState.isCoordinator ? state.activeGroup : (sessionState.group || state.activeGroup)) || 1;
+
+      const findRowInSheet = (list) => list.find(r =>
+        (r.barcode && splitBarcodes(r.barcode).includes(rawCode)) ||
+        (r.stellar && (padStellar6(r.stellar) === rawPad6 || normCode(r.stellar) === rawCode))
+      ) || null;
 
       let rowObj = null;
       if (forcedRowId) {
         rowObj = activeList.find(r => r.id === forcedRowId) || null;
       }
       if (!rowObj) {
-        rowObj = activeList.find(r =>
-          (r.barcode && splitBarcodes(r.barcode).includes(rawCode)) ||
-          (r.stellar && (padStellar6(r.stellar) === rawPad6 || normCode(r.stellar) === rawCode))
-        ) || null;
+        rowObj = findRowInSheet(activeList);
       }
 
       let master = null;
       if (!rowObj) {
         const globalHit = lookupGlobalMaster(rawCode);
-        if (globalHit) {
-          const accepted = await promptAddFromGlobalToStoreAsync(globalHit);
+        const storeHit = !globalHit ? lookupMaster(rawCode) : null;
+        const catalogHit = globalHit || storeHit;
+        if (catalogHit) {
+          const sourceLabel = globalHit ? 'DATA_GLOBAL' : 'DATA_MAESTRO';
+          const accepted = await promptAddFromGlobalToStoreAsync(catalogHit, sourceLabel, targetLoc);
           if (!accepted) {
-            toast(`Cancelado: no se agregó "${globalHit.product || rawCode}" a ${sheetName}.`, 'info');
-            if (input) { input.value = ''; input.focus(); }
+            toast(`Cancelado: no se agregó "${catalogHit.product || rawCode}" a ${sheetName}.`, 'info');
+            if (input) { input.value = ''; focusScannerInput(); }
             return;
           }
-          master = globalHit;
+          master = catalogHit;
+          // Recuperar la fila recién insertada en activeList por promptAddFromGlobalToStoreAsync (evita duplicados)
+          const stPad = padStellar6(master.stellar);
+          const bcNorm = normCode(master.barcode);
+          rowObj = activeList.find(r =>
+            (stPad && padStellar6(r.stellar) === stPad) ||
+            (bcNorm && bcNorm !== '-' && splitBarcodes(r.barcode).includes(bcNorm))
+          ) || findRowInSheet(activeList);
         }
       }
       const isRegistered = Boolean(rowObj || master);
@@ -3981,26 +4042,91 @@
             bodega: 0,
             piso: 0,
             merma: 0,
-            estado: 'Sincronizado'
+            estado: 'Sincronizado',
+            updated_at: Date.now(),
+            _localTouchedAt: Date.now()
           };
+          activeList.unshift(rowObj);
         } else {
-          // Código no figura en DATA_MAESTRO -> guardar como Provisional en 0
-          rowObj = {
+          // Código no está en ficha, DATA_MAESTRO ni DATA_GLOBAL -> advertencia explícita antes de crear Provisional
+          const grpNumProv = grpNumActive;
+          const activeInfo = getGroupHierarchyInfo(grpNumProv);
+          const activeGrpLabel = activeInfo?.deptGroupLabel || `Grupo ${grpNumProv}`;
+          const warnText = `⚠️ ADVERTENCIA DE SKU NO ENCONTRADO\n\nEl código "${rawCode}" NO está en la ficha actual (${sheetName} — ${activeGrpLabel}), ni en DATA_MAESTRO, ni en DATA_GLOBAL.\n\n¿Deseas crearlo como PROVISIONAL en G${grpNumProv}_Conteo_1 y G${grpNumProv}_Conteo_2?`;
+          const warnHtml = `
+            <div style="margin-bottom:10px;">El código <span class="mono"><strong>${escapeHtml(rawCode)}</strong></span> <strong>no está en la ficha actual</strong> (<strong>${escapeHtml(sheetName)}</strong>) ni en los catálogos <strong>DATA_MAESTRO</strong> / <strong>DATA_GLOBAL</strong>.</div>
+            <div style="background:var(--warning-soft); border:1px solid var(--warning); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+              <div><strong>Ficha activa:</strong> G${grpNumProv} — ${escapeHtml(activeGrpLabel)}</div>
+              <div><strong>Departamento:</strong> No encontrado en catálogo</div>
+              <div><strong>Grupo:</strong> No encontrado en catálogo</div>
+              <div><strong>Subgrupo:</strong> No encontrado en catálogo</div>
+            </div>
+            <div>¿Deseas agregarlo como <strong>PROVISIONAL</strong> en <strong>G${grpNumProv}_Conteo_1</strong> y <strong>G${grpNumProv}_Conteo_2</strong>?</div>
+          `;
+          const confirmProv = await openGlobalWarningModal(warnHtml, warnText, {
+            title: '⚠️ Código no encontrado en ninguna base',
+            subtitle: `No existe en ${sheetName}, DATA_MAESTRO ni DATA_GLOBAL`,
+            confirmText: `Sí, crear Provisional en G${grpNumProv} (C1 y C2)`,
+            cancelText: 'No, cancelar'
+          });
+          if (!confirmProv) {
+            toast(`Cancelado: no se agregó el código provisional "${rawCode}".`, 'info');
+            if (input) { input.value = ''; focusScannerInput(); }
+            return;
+          }
+
+          const nowMs = Date.now();
+          const provObj = {
             id: uid(),
             stellar: '',
             barcode: rawCode,
             product: `PROVISIONAL [${rawCode}]`,
             dept: 'PROVISIONAL',
-            group: `G${state.activeGroup}`,
+            group: `G${grpNumProv}`,
             subgroup: '',
             almacen: 0,
             bodega: 0,
             piso: 0,
             merma: 0,
-            estado: 'Provisional'
+            estado: 'Provisional',
+            updated_at: nowMs,
+            _localTouchedAt: nowMs
           };
+          rowObj = provObj;
+
+          // Agregar a AMBAS hojas del grupo activo (Conteo 1 y Conteo 2) sin duplicar y encolar sync real
+          const siblingSheetsProv = [`G${grpNumProv}_Conteo_1`, `G${grpNumProv}_Conteo_2`];
+          let queuedAnyProv = false;
+          siblingSheetsProv.forEach(shName => {
+            if (!Array.isArray(state.sheets[shName])) state.sheets[shName] = [];
+            const sList = state.sheets[shName];
+            const existsSib = sList.some(r =>
+              normCode(r.barcode) === rawCode && (!r.stellar || r.estado === 'Provisional')
+            );
+            let targetRow = null;
+            let isNewRow = false;
+            if (shName === sheetName) {
+              if (!existsSib) {
+                activeList.unshift(provObj);
+                targetRow = provObj;
+                isNewRow = true;
+              }
+            } else if (!existsSib) {
+              const sibRow = { ...provObj, id: uid() };
+              sList.unshift(sibRow);
+              targetRow = sibRow;
+              isNewRow = true;
+            }
+            if (isNewRow && targetRow && cloudEnabled && cloudUrl) {
+              enqueueSiblingRowSyncEvent(shName, grpNumProv, targetRow, targetLoc, nowMs);
+              queuedAnyProv = true;
+            }
+          });
+          if (queuedAnyProv) {
+            saveEventQueueToLocalStorage();
+            scheduleCloudFlush(150);
+          }
         }
-        activeList.unshift(rowObj);
       } else if (master) {
         rowObj.stellar = padStellar6(master.stellar);
         rowObj.barcode = master.barcode || rowObj.barcode || rawCode;
@@ -4009,6 +4135,7 @@
         rowObj.group = master.group || rowObj.group;
         rowObj.subgroup = master.subgroup || rowObj.subgroup;
         rowObj.estado = 'Sincronizado';
+        rowObj._localTouchedAt = Date.now();
       }
 
       // Sonido Web Audio API instantáneo
@@ -8821,60 +8948,106 @@
 
     let _globalWarningResolver = null;
 
-    function openGlobalWarningModal(msgHtml, msgText) {
+    function openGlobalWarningModal(msgHtml, msgText, options = {}) {
+      if (typeof _globalWarningResolver === 'function') {
+        _globalWarningResolver(false);
+      }
       const backdrop = document.getElementById('globalWarningModal');
       const body = document.getElementById('globalWarningBody');
+      const titleEl = document.getElementById('globalWarningTitle');
+      const subEl = document.getElementById('globalWarningSubtitle');
       const btnOk = document.getElementById('globalWarningConfirmBtn');
       const btnNo = document.getElementById('globalWarningCancelBtn');
       if (!backdrop || !body || !btnOk || !btnNo) {
         return Promise.resolve(confirm(msgText));
       }
+      if (titleEl) titleEl.textContent = options.title || '⚠️ SKU no está en la ficha actual';
+      if (subEl) subEl.textContent = options.subtitle || 'Pertenece a otro Departamento / Grupo / Subgrupo';
+      btnOk.textContent = options.confirmText || 'Sí, agregar a Conteo 1 y 2';
+      btnNo.textContent = options.cancelText || 'No, cancelar';
       body.innerHTML = msgHtml;
       backdrop.style.display = '';
       backdrop.classList.add('open');
 
       return new Promise((resolve) => {
+        let settled = false;
         const cleanup = (answer) => {
+          if (settled) return;
+          settled = true;
           backdrop.classList.remove('open');
           backdrop.style.display = 'none';
           btnOk.removeEventListener('click', onOk);
           btnNo.removeEventListener('click', onNo);
+          backdrop.removeEventListener('click', onBackdropClick);
+          document.removeEventListener('keydown', onKeyDown, true);
           _globalWarningResolver = null;
           resolve(answer);
         };
         const onOk = () => cleanup(true);
         const onNo = () => cleanup(false);
+        const onBackdropClick = (ev) => {
+          if (ev.target === backdrop) cleanup(false);
+        };
+        const onKeyDown = (ev) => {
+          if (ev.key === 'Escape') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            cleanup(false);
+          }
+        };
         _globalWarningResolver = cleanup;
         btnOk.addEventListener('click', onOk);
         btnNo.addEventListener('click', onNo);
+        backdrop.addEventListener('click', onBackdropClick);
+        document.addEventListener('keydown', onKeyDown, true);
+        // Enfoque seguro en "No, cancelar" para que un Enter automático del lector no agregue por accidente
+        requestAnimationFrame(() => { try { btnNo.focus(); } catch (e) {} });
       });
     }
 
-    async function promptAddFromGlobalToStoreAsync(item) {
+    async function promptAddFromGlobalToStoreAsync(item, sourceLabel = 'DATA_GLOBAL', targetLoc = 'piso') {
       const st = padStellar6(item.stellar);
       const bc = normCode(item.barcode) || '-';
-      const exists = state.data.some(d => st && padStellar6(d.stellar) === st);
-      if (exists) {
-        toast(`El SKU ${st} ya existe en la Data de San Diego.`, 'info');
-        return true;
-      }
+      const alreadyInStore = state.data.some(d =>
+        (st && padStellar6(d.stellar) === st) ||
+        (!st && bc && bc !== '-' && splitBarcodes(d.barcode).includes(bc))
+      );
       const deptTxt = String(item.dept || 'No especificado').trim();
       const grpTxt = String(item.group || 'No especificado').trim();
       const subTxt = String(item.subgroup || 'No especificado').trim();
-      const grpNum = Number(state.activeGroup) || 1;
-      const msgText = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la ficha actual, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y a G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2?`;
+      const grpNum = Number(sessionState.isCoordinator ? state.activeGroup : (sessionState.group || state.activeGroup)) || 1;
+      const sheetName = getActiveSheetName();
+      const activeInfo = getGroupHierarchyInfo(grpNum);
+      const activeGrpLabel = activeInfo?.deptGroupLabel || `Grupo ${grpNum}`;
+      const catalogText = sourceLabel === 'DATA_MAESTRO' ? 'Data Maestra de Tienda (DATA_MAESTRO)' : 'Data Maestra Global (DATA_GLOBAL)';
+
+      const destText = alreadyInStore
+        ? `G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2`
+        : `Data de Tienda y G${grpNum}_Conteo_1 / G${grpNum}_Conteo_2`;
+
+      const msgText = `⚠️ ADVERTENCIA: SKU FUERA DE FICHA\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en ${sheetName} (${activeGrpLabel}).\nEncontrado en: ${catalogText}.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas guardarlo en ${destText}?`;
       const msgHtml = `
-        <div style="margin-bottom:10px;">El producto <strong>${escapeHtml(item.product || '(Sin nombre)')}</strong> (Stellar: <span class="mono">${escapeHtml(st || '-')}</span> | Barra: <span class="mono">${escapeHtml(bc)}</span>) <strong>no está en la ficha actual</strong>, pero existe en la <strong>Data Maestra</strong>.</div>
-        <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+        <div style="margin-bottom:10px;">El producto <strong>${escapeHtml(item.product || '(Sin nombre)')}</strong> (Stellar: <span class="mono">${escapeHtml(st || '-')}</span> | Barra: <span class="mono">${escapeHtml(bc)}</span>) <strong>no está en la ficha actual</strong> (<strong>${escapeHtml(sheetName)}</strong>).</div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-light); border-radius:8px; padding:9px 12px; margin-bottom:10px; font-size:12px;">
+          <div><strong>Ficha activa:</strong> G${grpNum} — ${escapeHtml(activeGrpLabel)}</div>
+          <div><strong>Origen encontrado:</strong> ${escapeHtml(catalogText)}</div>
+        </div>
+        <div style="background:var(--warning-soft); border:1px solid var(--warning); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
           <div><strong>Departamento:</strong> ${escapeHtml(deptTxt)}</div>
           <div><strong>Grupo:</strong> ${escapeHtml(grpTxt)}</div>
           <div><strong>Subgrupo:</strong> ${escapeHtml(subTxt)}</div>
         </div>
-        <div>¿Deseas agregarlo a la <strong>Data de Tienda</strong> y a <strong>G${grpNum}_Conteo_1</strong> y <strong>G${grpNum}_Conteo_2</strong>?</div>
+        <div>¿Deseas agregarlo a <strong>${alreadyInStore ? `G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2` : `Data de Tienda, G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2`}</strong>?</div>
       `;
-      const accepted = await openGlobalWarningModal(msgHtml, msgText);
+      const accepted = await openGlobalWarningModal(msgHtml, msgText, {
+        title: '⚠️ SKU pertenece a otro Depto. / Grupo',
+        subtitle: `Encontrado en ${sourceLabel === 'DATA_MAESTRO' ? 'DATA_MAESTRO' : 'DATA_GLOBAL'} — fuera de ${sheetName}`,
+        confirmText: `Sí, guardar en G${grpNum} (C1 y C2)`,
+        cancelText: 'No, no guardar'
+      });
       if (!accepted) return false;
 
+      const nowMs = Date.now();
       const newStoreItem = {
         stellar: st,
         barcode: bc,
@@ -8883,12 +9056,14 @@
         group: String(item.group || '').trim(),
         subgroup: String(item.subgroup || '').trim()
       };
-      state.data.push(newStoreItem);
-      rebuildDataIndexes();
-      idbWriteDataMaestro(state.data);
+      if (!alreadyInStore) {
+        state.data.push(newStoreItem);
+        rebuildDataIndexes();
+        idbWriteDataMaestro(state.data);
+      }
 
       const siblingSheets = [`G${grpNum}_Conteo_1`, `G${grpNum}_Conteo_2`];
-      const addedRowsBySheet = {};
+      const addedEntries = [];
       siblingSheets.forEach(shName => {
         if (!Array.isArray(state.sheets[shName])) state.sheets[shName] = [];
         const list = state.sheets[shName];
@@ -8896,6 +9071,7 @@
           (st && padStellar6(r.stellar) === st) ||
           (bc && bc !== '-' && splitBarcodes(r.barcode).includes(bc))
         );
+        let isNew = false;
         if (!row) {
           row = {
             id: uid(),
@@ -8910,11 +9086,13 @@
             piso: 0,
             merma: 0,
             estado: 'Sincronizado',
-            updated_at: Date.now()
+            updated_at: nowMs,
+            _localTouchedAt: nowMs
           };
-          list.push(row);
+          list.unshift(row);
+          isNew = true;
         }
-        addedRowsBySheet[shName] = row;
+        addedEntries.push({ shName, row, isNew });
       });
 
       saveStateNow(true);
@@ -8922,7 +9100,7 @@
 
       if (cloudEnabled && cloudUrl) {
         const equipoLbl = `${deviceTag} (${state.userName})`;
-        if (sessionState.isCoordinator && sessionMasterKey) {
+        if (!alreadyInStore && sessionState.isCoordinator && sessionMasterKey) {
           sendImmediateCloudAction({
             action: 'upsert_data_item',
             master_key: sessionMasterKey,
@@ -8930,39 +9108,18 @@
             equipo: equipoLbl
           });
         }
-        siblingSheets.forEach(shName => {
-          const r = addedRowsBySheet[shName];
-          if (!r) return;
-          sendImmediateCloudAction({
-            action: 'batch_sync',
-            hoja_conteo: shName,
-            equipo: equipoLbl,
-            movimientos: [{
-              id_evento: generateUniqueEventId(),
-              hoja_conteo: shName,
-              grupo: grpNum,
-              conteo: shName.endsWith('_2') ? 2 : 1,
-              stellar: r.stellar,
-              barcode: r.barcode,
-              product: r.product,
-              dept: r.dept,
-              group: r.group,
-              subgroup: r.subgroup,
-              almacen: r.almacen || 0,
-              bodega: r.bodega || 0,
-              piso: r.piso || 0,
-              merma: r.merma || 0,
-              delta_almacen: 0,
-              delta_bodega: 0,
-              delta_piso: 0,
-              delta_merma: 0,
-              equipo: equipoLbl,
-              created_at: Date.now()
-            }]
-          });
+        let queuedAny = false;
+        addedEntries.forEach(({ shName, row, isNew }) => {
+          if (!isNew) return;
+          enqueueSiblingRowSyncEvent(shName, grpNum, row, targetLoc, nowMs);
+          queuedAny = true;
         });
+        if (queuedAny) {
+          saveEventQueueToLocalStorage();
+          scheduleCloudFlush(150);
+        }
       }
-      toast(`SKU ${st || bc} agregado y sincronizado en G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2.`, 'ok');
+      toast(`SKU ${st || bc} guardado y encolado para G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2.`, 'success');
       return true;
     }
 
@@ -9164,23 +9321,26 @@
       transform: none !important;
       max-width: 560px !important;
       width: 100% !important;
-      background: #ffffff !important;
-      color: #0f172a !important;
+      max-height: 90vh !important;
+      overflow-y: auto !important;
+      background: var(--surface, #ffffff) !important;
+      color: var(--text, #0f172a) !important;
+      border: 1px solid var(--border, #cbd5e1) !important;
       border-radius: 12px !important;
       padding: 20px !important;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45) !important;
     }
   </style>
-  <div id="globalWarningModal" class="modal-backdrop" style="display:none;">
+  <div id="globalWarningModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="globalWarningTitle" style="display:none;">
     <div class="modal">
-      <div class="card-header" style="border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:14px;">
+      <div class="card-header" style="border-bottom:1px solid var(--border-light, #e2e8f0); padding-bottom:12px; margin-bottom:14px;">
         <div>
-          <div class="card-title" style="color:#b45309;">⚠️ SKU no está en la ficha actual</div>
-          <div class="card-subtitle">Se encontró en Data Maestra (pertenece a otro Departamento / Grupo / Subgrupo)</div>
+          <div id="globalWarningTitle" class="card-title" style="color:var(--warning, #b45309);">⚠️ SKU no está en la ficha actual</div>
+          <div id="globalWarningSubtitle" class="card-subtitle" style="color:var(--text-muted, #475569);">Se encontró en Data Maestra (pertenece a otro Departamento / Grupo / Subgrupo)</div>
         </div>
       </div>
-      <div id="globalWarningBody" style="font-size:13px; line-height:1.55; color:#0f172a; margin-bottom:18px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <div id="globalWarningBody" style="font-size:13px; line-height:1.55; color:var(--text, #0f172a); margin-bottom:18px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
         <button type="button" id="globalWarningCancelBtn" class="btn btn-ghost">No, cancelar</button>
         <button type="button" id="globalWarningConfirmBtn" class="btn btn-primary">Sí, agregar a Conteo 1 y 2</button>
       </div>
