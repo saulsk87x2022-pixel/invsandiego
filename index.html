@@ -8806,7 +8806,7 @@
       const deptTxt = String(item.dept || 'No especificado').trim();
       const grpTxt = String(item.group || 'No especificado').trim();
       const subTxt = String(item.subgroup || 'No especificado').trim();
-      const msg = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la Data de Tienda, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y al conteo actual (${getActiveSheetName()})?`;
+      const msg = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la Data de Tienda, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y a G${Number(state.activeGroup) || 1}_Conteo_1 y G${Number(state.activeGroup) || 1}_Conteo_2?`;
       if (!confirm(msg)) return false;
       const newStoreItem = {
         stellar: st,
@@ -8819,6 +8819,35 @@
       state.data.push(newStoreItem);
       rebuildDataIndexes();
       idbWriteDataMaestro(state.data);
+
+      // Agregar también a Conteo 1 y Conteo 2 del grupo activo (si no existen ya)
+      const grpNum = Number(state.activeGroup) || 1;
+      const siblingSheets = [`G${grpNum}_Conteo_1`, `G${grpNum}_Conteo_2`];
+      siblingSheets.forEach(shName => {
+        if (!Array.isArray(state.sheets[shName])) state.sheets[shName] = [];
+        const list = state.sheets[shName];
+        const already = list.some(r =>
+          (st && padStellar6(r.stellar) === st) ||
+          (bc && bc !== '-' && splitBarcodes(r.barcode).includes(bc))
+        );
+        if (!already) {
+          list.push({
+            id: uid(),
+            stellar: st,
+            barcode: bc,
+            product: newStoreItem.product,
+            dept: newStoreItem.dept,
+            group: newStoreItem.group,
+            subgroup: newStoreItem.subgroup,
+            almacen: 0,
+            bodega: 0,
+            piso: 0,
+            merma: 0,
+            estado: 'Sincronizado'
+          });
+        }
+      });
+
       saveStateNow(true);
       refreshCategoryPickerOptions();
       if (cloudEnabled && cloudUrl) {
