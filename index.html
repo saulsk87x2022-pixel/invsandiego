@@ -3888,7 +3888,16 @@
 
     function selectDropdownItem(source, rowId, stellar, barcode) {
       const codeToUse = normCode(stellar) || normCode(barcode);
-      processScannerSubmit(codeToUse, rowId);
+      const input = document.getElementById('scannerInputMain');
+      const drop = document.getElementById('scannerDropMain');
+      if (drop) {
+        drop.classList.remove('open');
+        drop.innerHTML = '';
+      }
+      if (input) input.value = '';
+      setTimeout(() => {
+        processScannerSubmit(codeToUse, rowId);
+      }, 0);
     }
 
     let lastScanGuard = { sig: '', ts: 0 };
@@ -8821,7 +8830,7 @@
         return Promise.resolve(confirm(msgText));
       }
       body.innerHTML = msgHtml;
-      backdrop.style.display = 'flex';
+      backdrop.style.display = '';
       backdrop.classList.add('open');
 
       return new Promise((resolve) => {
@@ -9136,8 +9145,34 @@
   </script>
 
   <!-- MODAL DE ADVERTENCIA: SKU ENCONTRADO EN DATA MAESTRA (FUERA DE LA FICHA) -->
-  <div id="globalWarningModal" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
-    <div class="modal" style="max-width:540px; width:100%; background:#fff; border-radius:12px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,.35);">
+  <style>
+    #globalWarningModal.modal-backdrop.open {
+      display: flex !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      z-index: 2147483647 !important;
+      position: fixed !important;
+      inset: 0 !important;
+      background: rgba(15, 23, 42, 0.72) !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 16px !important;
+    }
+    #globalWarningModal .modal {
+      display: block !important;
+      opacity: 1 !important;
+      transform: none !important;
+      max-width: 560px !important;
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-radius: 12px !important;
+      padding: 20px !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45) !important;
+    }
+  </style>
+  <div id="globalWarningModal" class="modal-backdrop" style="display:none;">
+    <div class="modal">
       <div class="card-header" style="border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:14px;">
         <div>
           <div class="card-title" style="color:#b45309;">⚠️ SKU no está en la ficha actual</div>
