@@ -843,6 +843,59 @@
       line-height: 1.55;
     }
 
+
+    /* MONITOR EN VIVO DE CONTADORES, DESCONEXIONES Y DURACIÓN ESTIMADA */
+    .live-mon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .live-counter-card {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .live-counter-card.status-online {
+      border-left: 4px solid var(--success);
+    }
+    .live-counter-card.status-idle {
+      border-left: 4px solid var(--warning);
+    }
+    .live-counter-card.status-disconnected {
+      border-left: 4px solid var(--danger);
+      background: var(--danger-soft);
+    }
+    .live-counter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .live-counter-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .live-counter-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+    .live-progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
     /* TOAST */
     .toast-container {
       position: fixed;
@@ -1598,6 +1651,7 @@
       </button>
 
       <button class="btn btn-sm coord-only" onclick="exportBackupJSON()" title="Descargar respaldo JSON">💾</button>
+      <button class="btn btn-primary btn-sm coord-only" onclick="exportExcelCommaCSV()" title="Exportar CSV delimitado por coma (, ) compatible con Excel (UTF-8 BOM)">📄 CSV Excel (,)</button>
       <button class="btn btn-success btn-sm coord-only" onclick="exportFullExcel()" title="Exportar libro Excel consolidado de los 4 grupos">📊 Excel</button>
       <button class="btn btn-sm" onclick="toggleDarkMode()" title="Cambiar tema claro/oscuro">🌓</button>
       <button class="btn btn-danger btn-sm coord-only" onclick="resetAllClean()" title="Vaciar todo">🧹</button>
@@ -1626,6 +1680,9 @@
     </button>
     <button class="tab-btn coord-only" id="tabBtn-bitacora" data-tab="tab-bitacora" onclick="switchTab('tab-bitacora')">
       📜 Bitácora Local <span class="tab-count" id="cnt-bit">0</span>
+    </button>
+    <button class="tab-btn coord-only" id="tabBtn-contadores-vivo" data-tab="tab-contadores-vivo" onclick="switchTab('tab-contadores-vivo')">
+      📡 Contadores en Vivo <span class="tab-count" id="cnt-live-counters">0</span>
     </button>
   </nav>
 
@@ -2099,6 +2156,7 @@
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn" onclick="copyCargaTxt()">📋 Copiar TXT</button>
             <button class="btn btn-primary" onclick="downloadCargaTxtFromServer()" title="Solicita el .TXT de Consolidado Total generado directamente desde Google Sheets">☁️ Descargar desde Servidor</button>
+            <button class="btn btn-primary" type="button" onclick="exportExcelCommaCSV()" title="Descargar CSV delimitado por coma para abrir directamente en Excel">📄 CSV Excel (,)</button>
             <button id="btnDownloadCargaTxt" class="btn btn-success btn-lg" onclick="downloadCargaTxt()">⬇️ Descargar Archivo .TXT</button>
           </div>
         </div>
@@ -2224,6 +2282,75 @@
             <tbody id="tbody-bitacora"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- APARTADO DESPUÉS DE BITÁCORA LOCAL: CONTADORES EN VIVO, DESCONEXIONES Y DURACIÓN ESTIMADA -->
+      <div class="card" id="contadoresEnVivoCard" style="margin-top:14px; border-color:var(--primary);">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📡 Contadores en Vivo, Desconexiones y Estimación de Duración</div>
+            <div class="card-subtitle">Monitoreo en tiempo real de contadores activos, alertas de desconexión/inactividad, ritmo (SKUs/h y und/h) y tiempo estimado restante por grupo y en general.</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <label style="font-size:11.5px; font-weight:700; color:var(--text-muted);">Umbral desconexión:</label>
+            <select id="liveDisconnectThresholdMin" class="select" onchange="renderLiveCountersMonitor()">
+              <option value="2">2 min sin señal</option>
+              <option value="5" selected>5 min sin señal</option>
+              <option value="10">10 min sin señal</option>
+              <option value="15">15 min sin señal</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" onclick="manualCloudSyncNow(); renderLiveCountersMonitor();">🔄 Actualizar Ahora</button>
+            <button type="button" class="btn btn-sm" onclick="exportExcelCommaCSV()">📄 CSV Excel (,)</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="live-monitor-kpis"></div>
+
+        <div class="card-header" style="margin-top:4px; margin-bottom:8px; padding-bottom:6px;">
+          <div class="card-title" style="font-size:13.5px;">👥 Estado de Contadores y Detección de Desconexiones en Vivo</div>
+          <span class="badge badge-info" id="live-counters-summary-badge">0 contadores</span>
+        </div>
+        <div class="live-mon-grid" id="live-counters-cards"></div>
+
+        <div class="card-header" style="margin-top:10px; margin-bottom:8px; padding-bottom:6px;">
+          <div class="card-title" style="font-size:13.5px;">⏱️ Estimación de Duración por Grupo (G1–G4) y General</div>
+          <span class="badge badge-muted" id="live-duration-general-badge">Estimado General: Calculando...</span>
+        </div>
+        <div class="table-wrap" style="max-height:360px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Grupo / Alcance</th>
+                <th>Contadores Activos</th>
+                <th style="text-align:right;">Avance SKUs</th>
+                <th style="text-align:right;">Unidades</th>
+                <th style="text-align:right;">Ritmo (SKUs/h)</th>
+                <th style="text-align:right;">Tiempo Transcurrido</th>
+                <th style="text-align:right;">Restante Estimado</th>
+                <th style="text-align:right;">Duración Total Est.</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-live-group-estimates"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA DEDICADA OPCIONAL: CONTADORES EN VIVO -->
+    <section id="tab-contadores-vivo" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📡 Monitoreo en Vivo de Contadores y Tiempos Estimados</div>
+            <div class="card-subtitle">Vista dedicada para supervisar conexión en vivo de contadores, desconexiones y duración estimada por grupo y general.</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-sm" onclick="switchTab('tab-bitacora')">📜 Ir a Bitácora Local</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="manualCloudSyncNow(); renderLiveCountersMonitor();">🔄 Refrescar</button>
+            <button type="button" class="btn btn-sm" onclick="exportExcelCommaCSV()">📄 CSV Excel (,)</button>
+          </div>
+        </div>
+        <div id="tab-live-mirror-mount"></div>
       </div>
     </section>
 
@@ -7260,7 +7387,8 @@
       if (tabId === 'tab-consolidado') renderConsolidado4Grupos();
       if (tabId === 'tab-consolidado-total') renderConsolidadoTotalC3();
       if (tabId === 'tab-carga') renderCargaStellar();
-      if (tabId === 'tab-bitacora') renderBitacora();
+      if (tabId === 'tab-bitacora') { renderBitacora(); renderLiveCountersMonitor(); }
+      if (tabId === 'tab-contadores-vivo') renderLiveCountersMonitor();
     }
 
     function renderAll() {
@@ -7272,7 +7400,8 @@
       else if (activePanel === 'tab-consolidado') renderConsolidado4Grupos();
       else if (activePanel === 'tab-consolidado-total') renderConsolidadoTotalC3();
       else if (activePanel === 'tab-carga') renderCargaStellar();
-      else if (activePanel === 'tab-bitacora') renderBitacora();
+      else if (activePanel === 'tab-bitacora') { renderBitacora(); renderLiveCountersMonitor(); }
+      else if (activePanel === 'tab-contadores-vivo') renderLiveCountersMonitor();
     }
 
     function debounceDataRender() {
@@ -7779,6 +7908,516 @@
         detail
       });
       if (state.bitacora.length > 1500) state.bitacora.length = 1500;
+    }
+
+
+    /* =========================================================================
+       EXPORTACIÓN CSV DELIMITADO POR COMA (,) COMPATIBLE CON EXCEL (UTF-8 BOM)
+       ========================================================================= */
+    function csvCommaEscape(val) {
+      let s = String(val ?? '');
+      // Prevenir inyección de fórmulas en Excel si empieza por =, +, -, @, tab o CR
+      if (/^[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+      }
+      if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function exportExcelCommaCSV() {
+      const { rows, accuracyStats: acc } = build4GroupConsolidatedModel();
+      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
+      const cScope = document.getElementById('txtConteoScope')?.value || 'DEF';
+
+      const headers = [
+        'Codigo_Barra',
+        'Codigo_Stellar',
+        'Producto',
+        'Departamento',
+        'Grupo',
+        'Subgrupo',
+        'G1_Conteo_1',
+        'G1_Conteo_2',
+        'G2_Conteo_1',
+        'G2_Conteo_2',
+        'G3_Conteo_1',
+        'G3_Conteo_2',
+        'G4_Conteo_1',
+        'G4_Conteo_2',
+        'Total_Conteo_1',
+        'Total_Conteo_2',
+        'Diferencia_C2_menos_C1',
+        'Almacen_Definitivo',
+        'Bodega_Definitiva',
+        'Piso_Venta_Definitivo',
+        'Merma_Definitiva',
+        'Total_Definitivo',
+        'Exactitud_Ubicacion',
+        'Exactitud_Total_SKU',
+        'Estado_Auditoria'
+      ];
+
+      const lines = [];
+      // Indicar delimitador coma explícitamente para Excel en configuraciones regionales con punto y coma
+      lines.push('sep=,');
+      lines.push(headers.map(csvCommaEscape).join(','));
+
+      for (const r of rows) {
+        if (scope !== 'ALL') {
+          const gNum = Number(scope) || 1;
+          const gm = r.gMatrix?.[gNum];
+          if (!gm || (!gm.hasActivity && gm.c1 === 0 && gm.c2 === 0)) continue;
+        }
+        const totalDefVal = typeof r.totalDef === 'number'
+          ? r.totalDef
+          : (cScope === '1' ? r.totalC1 : (cScope === '2' ? r.totalC2 : ''));
+
+        const estadoAud = r.isProvisional
+          ? 'PROVISIONAL'
+          : (r.hasAnyRevisar
+              ? (r.hasTotalDiff ? 'PENDIENTE_DIF_TOTAL' : 'PENDIENTE_CRUCE_UBIC')
+              : 'CONCILIADO');
+
+        const rowCells = [
+          r.barcode || '',
+          r.stellar || '',
+          r.product || '',
+          r.dept || '',
+          r.group || '',
+          r.subgroup || '',
+          r.gMatrix?.[1]?.c1 ?? 0,
+          r.gMatrix?.[1]?.c2 ?? 0,
+          r.gMatrix?.[2]?.c1 ?? 0,
+          r.gMatrix?.[2]?.c2 ?? 0,
+          r.gMatrix?.[3]?.c1 ?? 0,
+          r.gMatrix?.[3]?.c2 ?? 0,
+          r.gMatrix?.[4]?.c1 ?? 0,
+          r.gMatrix?.[4]?.c2 ?? 0,
+          r.totalC1 ?? 0,
+          r.totalC2 ?? 0,
+          r.diff ?? 0,
+          typeof r.defLocs?.almacen === 'number' ? r.defLocs.almacen : '',
+          typeof r.defLocs?.bodega === 'number' ? r.defLocs.bodega : '',
+          typeof r.defLocs?.piso === 'number' ? r.defLocs.piso : '',
+          typeof r.defLocs?.merma === 'number' ? r.defLocs.merma : '',
+          totalDefVal,
+          r.exactUbicStatus || '',
+          r.exactTotalStatus || '',
+          estadoAud
+        ];
+        lines.push(rowCells.map(csvCommaEscape).join(','));
+      }
+
+      const p = getCaracasDateParts();
+      const sweepTag = (document.getElementById('cfgSweepName')?.value || state.sweepName || 'SAN_DIEGO')
+        .trim()
+        .replace(/[^A-Za-z0-9_-]+/g, '_');
+      const scopeTag = scope === 'ALL' ? '4GRUPOS' : `G${scope}`;
+      const csvName = `Inventario_${sweepTag}_${scopeTag}_${p.dd}_${p.mm}_${p.yyyy}.csv`;
+
+      // UTF-8 con BOM (\uFEFF) para que Excel abra acentos y caracteres especiales correctamente
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      downloadTextFile(csvContent, csvName, 'text/csv;charset=utf-8;');
+      addLocalLog(
+        scope === 'ALL' ? 'CONSOLIDADO_4G' : `G${scope}`,
+        'EXPORT_CSV_EXCEL',
+        generateUniqueEventId(),
+        { barcode: '-', stellar: '-', product: csvName },
+        'CSV (,)',
+        Math.max(0, lines.length - 2),
+        `CSV delimitado por coma para Excel (${acc.evalSkuCount} SKUs evaluables)`
+      );
+      saveStateNow();
+      toast(`📄 CSV para Excel (${csvName}) generado con separador de coma (,).`, 'success');
+    }
+
+    /* =========================================================================
+       MONITOREO EN VIVO DE CONTADORES, DESCONEXIONES Y ESTIMACIÓN DE TIEMPOS
+       ========================================================================= */
+    function formatDurationHuman(ms) {
+      const safeMs = Math.max(0, Number(ms) || 0);
+      const totalSec = Math.floor(safeMs / 1000);
+      if (totalSec < 60) return `${totalSec}s`;
+      const mins = Math.floor(totalSec / 60);
+      const remSec = totalSec % 60;
+      if (mins < 60) return `${mins}m ${String(remSec).padStart(2, '0')}s`;
+      const hrs = Math.floor(mins / 60);
+      const remMins = mins % 60;
+      return `${hrs}h ${String(remMins).padStart(2, '0')}m`;
+    }
+
+    function extractCounterIdentityFromEquipo(equipoRaw, fallbackName = '') {
+      const raw = String(equipoRaw || '').trim();
+      const matchParens = raw.match(/\(([^()]+)\)\s*$/);
+      if (matchParens && matchParens[1].trim()) {
+        return matchParens[1].trim();
+      }
+      if (raw) return raw;
+      return String(fallbackName || 'Operador').trim();
+    }
+
+    function collectLiveCountersTelemetry(nowMs = Date.now()) {
+      const thresholdMin = Number(document.getElementById('liveDisconnectThresholdMin')?.value || 5);
+      const thresholdMs = thresholdMin * 60 * 1000;
+      const counterMap = new Map();
+
+      const ensureCounter = (key, name, groupNum, conteoNum, sheetName, equipoTag) => {
+        if (!counterMap.has(key)) {
+          counterMap.set(key, {
+            key,
+            name: name || 'Contador',
+            groupNum: groupNum || 1,
+            conteoNum: conteoNum || 1,
+            sheetName: sheetName || `G${groupNum || 1}_Conteo_${conteoNum || 1}`,
+            equipoTag: equipoTag || '',
+            firstSeenMs: nowMs,
+            lastSeenMs: 0,
+            readingsCount: 0,
+            unitsTotal: 0,
+            uniqueSkus: new Set(),
+            pendingQueueCount: 0
+          });
+        }
+        const c = counterMap.get(key);
+        if (groupNum) c.groupNum = groupNum;
+        if (conteoNum) c.conteoNum = conteoNum;
+        if (sheetName) c.sheetName = sheetName;
+        if (equipoTag) c.equipoTag = equipoTag;
+        return c;
+      };
+
+      // 1) Eventos en cola pendiente local (lecturas recientes o sin confirmar)
+      for (const ev of persistentEventQueue) {
+        const gNum = Number(ev.grupo_num) || Number((ev.hoja_conteo || '').match(/G([1-4])/)?.[1]) || 1;
+        const cNum = Number(ev.conteo_num) || Number((ev.hoja_conteo || '').match(/Conteo_([1-2])/)?.[1]) || 1;
+        const sheet = ev.hoja_conteo || `G${gNum}_Conteo_${cNum}`;
+        const name = extractCounterIdentityFromEquipo(ev.equipo, state.userName);
+        const key = `${name.toLowerCase()}|G${gNum}|C${cNum}`;
+        const c = ensureCounter(key, name, gNum, cNum, sheet, ev.equipo || '');
+        const ts = Number(ev.created_at) || nowMs;
+        c.firstSeenMs = Math.min(c.firstSeenMs, ts);
+        c.lastSeenMs = Math.max(c.lastSeenMs, ts);
+        c.readingsCount += 1;
+        c.unitsTotal = round4(c.unitsTotal + Math.abs(Number(ev.cantidad) || 0));
+        const skuId = padStellar6(ev.codigo_stellar) || normCloudBarcode(ev.codigo_barra) || ev.uuid;
+        if (skuId) c.uniqueSkus.add(skuId);
+        c.pendingQueueCount += 1;
+      }
+
+      // 2) Bitácora local (historial de escaneos/operaciones)
+      for (const b of (state.bitacora || [])) {
+        const ts = Number(b.timestamp_ms) || Date.parse(String(b.timestamp || '').replace(' ', 'T')) || 0;
+        const sheet = b.sheet || getActiveSheetName();
+        const gNum = Number(sheet.match(/G([1-4])/)?.[1]) || state.activeGroup || 1;
+        const cNum = Number(sheet.match(/Conteo_([1-2])/)?.[1]) || state.activeConteo || 1;
+        const actor = (sessionState.active && sessionState.name) ? sessionState.name : (state.userName || 'Contador');
+        const key = `${actor.toLowerCase()}|G${gNum}|C${cNum}`;
+        const c = ensureCounter(key, actor, gNum, cNum, sheet, deviceTag);
+        if (ts > 0) {
+          c.firstSeenMs = Math.min(c.firstSeenMs, ts);
+          c.lastSeenMs = Math.max(c.lastSeenMs, ts);
+        }
+        c.readingsCount += 1;
+        c.unitsTotal = round4(c.unitsTotal + Math.abs(numVal(b.qty)));
+        const skuId = padStellar6(b.stellar) || normCloudBarcode(b.barcode);
+        if (skuId) c.uniqueSkus.add(skuId);
+      }
+
+      // 3) Sesión activa actual del dispositivo
+      if (sessionState && sessionState.active && sessionState.name) {
+        const gNum = Number(sessionState.group || state.activeGroup) || 1;
+        const cNum = Number(sessionState.conteo || state.activeConteo) || 1;
+        const sheet = `G${gNum}_Conteo_${cNum}`;
+        const key = `${String(sessionState.name).trim().toLowerCase()}|G${gNum}|C${cNum}`;
+        const c = ensureCounter(key, String(sessionState.name).trim(), gNum, cNum, sheet, deviceTag);
+        if (!c.lastSeenMs) {
+          c.lastSeenMs = nowMs;
+          c.firstSeenMs = nowMs;
+        }
+        // Incluir SKUs contados de la hoja del grupo si el contador está en esa hoja
+        const sheetRows = state.sheets[sheet] || [];
+        let sheetUnits = 0;
+        for (const r of sheetRows) {
+          const tot = numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma);
+          if (tot > 0) {
+            sheetUnits = round4(sheetUnits + tot);
+            const sid = padStellar6(r.stellar) || normCloudBarcode(r.barcode);
+            if (sid) c.uniqueSkus.add(sid);
+          }
+        }
+        if (sheetUnits > c.unitsTotal) c.unitsTotal = sheetUnits;
+      }
+
+      const list = Array.from(counterMap.values()).map(c => {
+        const elapsedMs = Math.max(60000, (c.lastSeenMs || nowMs) - c.firstSeenMs);
+        const idleMs = c.lastSeenMs ? Math.max(0, nowMs - c.lastSeenMs) : 0;
+        const isOfflineBrowser = (navigator.onLine === false) && (c.name.toLowerCase() === String(sessionState.name || state.userName || '').toLowerCase());
+        let status = 'online';
+        let statusLabel = '🟢 En Vivo';
+        let statusBadgeClass = 'badge-ok';
+
+        if (isOfflineBrowser) {
+          status = 'disconnected';
+          statusLabel = '🔴 Sin Red (Offline)';
+          statusBadgeClass = 'badge-danger';
+        } else if (idleMs >= thresholdMs) {
+          status = 'disconnected';
+          statusLabel = `🔴 Desconectado (${formatDurationHuman(idleMs)})`;
+          statusBadgeClass = 'badge-danger';
+        } else if (idleMs >= Math.floor(thresholdMs * 0.6) && idleMs > 45000) {
+          status = 'idle';
+          statusLabel = `🟡 Inactivo (${formatDurationHuman(idleMs)})`;
+          statusBadgeClass = 'badge-warn';
+        }
+
+        const skusPerHour = Math.round((c.uniqueSkus.size / elapsedMs) * 3600000);
+        const unitsPerHour = Math.round((c.unitsTotal / elapsedMs) * 3600000);
+
+        return {
+          ...c,
+          uniqueSkuCount: c.uniqueSkus.size,
+          elapsedMs,
+          idleMs,
+          status,
+          statusLabel,
+          statusBadgeClass,
+          skusPerHour,
+          unitsPerHour
+        };
+      });
+
+      list.sort((a, b) => {
+        const rank = { disconnected: 0, idle: 1, online: 2 };
+        if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+        return b.lastSeenMs - a.lastSeenMs;
+      });
+
+      return list;
+    }
+
+    function computeGroupAndGeneralDurationEstimates(countersList, nowMs = Date.now()) {
+      const catalogTotalSkus = Math.max(1, state.data.length || 0);
+      const hasCatalog = state.data.length > 0;
+
+      const byGroup = new Map();
+      for (const c of countersList) {
+        const g = c.groupNum || 1;
+        if (!byGroup.has(g)) byGroup.set(g, []);
+        byGroup.get(g).push(c);
+      }
+
+      const groupEstimates = [];
+      let totalElapsedMs = 0;
+      let totalRemainingMs = 0;
+      let totalEstimatedMs = 0;
+      let totalCountedSkus = 0;
+      let totalCountedUnits = 0;
+      let totalRatePerHour = 0;
+
+      for (let g = 1; g <= 4; g++) {
+        const gCounters = byGroup.get(g) || [];
+        const l1 = state.sheets[`G${g}_Conteo_1`] || [];
+        const l2 = state.sheets[`G${g}_Conteo_2`] || [];
+
+        const skuSet = new Set();
+        let units = 0;
+        for (const r of [...l1, ...l2]) {
+          const tot = numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma);
+          if (tot > 0 || normCode(r.stellar) || normCloudBarcode(r.barcode)) {
+            const sid = padStellar6(r.stellar) || normCloudBarcode(r.barcode) || r.id;
+            skuSet.add(sid);
+            units = round4(units + tot);
+          }
+        }
+
+        const countedSkus = skuSet.size;
+        const activeInGroup = gCounters.filter(x => x.status !== 'disconnected').length;
+        const ratePerHour = gCounters.reduce((s, x) => s + x.skusPerHour, 0);
+
+        let elapsedMs = 0;
+        let minFirst = Infinity;
+        let maxLast = 0;
+        for (const x of gCounters) {
+          if (x.firstSeenMs && x.firstSeenMs < minFirst) minFirst = x.firstSeenMs;
+          if (x.lastSeenMs && x.lastSeenMs > maxLast) maxLast = x.lastSeenMs;
+        }
+        if (minFirst < Infinity && maxLast > 0) {
+          elapsedMs = Math.max(60000, Math.min(nowMs, maxLast) - minFirst);
+        } else if (countedSkus > 0) {
+          elapsedMs = 60000;
+        }
+
+        // Estimación de carga objetivo del grupo:
+        // Si hay catálogo cargado, estimamos 1/4 del catálogo como base si aún no se ha superado; si no hay catálogo, proyectamos +35% sobre lo ya avanzado
+        const targetSkus = hasCatalog
+          ? Math.max(countedSkus, Math.round(catalogTotalSkus / 4))
+          : Math.max(countedSkus, Math.ceil(countedSkus * 1.35));
+
+        const remainingSkus = Math.max(0, targetSkus - countedSkus);
+        const effectiveRate = ratePerHour > 0
+          ? ratePerHour
+          : (countedSkus > 0 ? (countedSkus / elapsedMs) * 3600000 : 0);
+
+        const remainingMs = (remainingSkus > 0 && effectiveRate > 0)
+          ? Math.round((remainingSkus / effectiveRate) * 3600000)
+          : 0;
+        const totalEstMs = elapsedMs + remainingMs;
+
+        const hInfo = getGroupHierarchyInfo(g);
+        groupEstimates.push({
+          groupNum: g,
+          label: hInfo.singleLine,
+          activeCounters: activeInGroup,
+          totalCounters: gCounters.length,
+          countedSkus,
+          targetSkus,
+          units,
+          ratePerHour: Math.round(effectiveRate),
+          elapsedMs,
+          remainingMs,
+          totalEstMs
+        });
+
+        totalCountedSkus += countedSkus;
+        totalCountedUnits = round4(totalCountedUnits + units);
+        totalRatePerHour += Math.round(effectiveRate);
+        if (elapsedMs > totalElapsedMs) totalElapsedMs = elapsedMs;
+        if (remainingMs > totalRemainingMs) totalRemainingMs = remainingMs;
+      }
+
+      const generalTargetSkus = hasCatalog
+        ? Math.max(totalCountedSkus, catalogTotalSkus)
+        : Math.max(totalCountedSkus, Math.ceil(totalCountedSkus * 1.35));
+      const generalRemainingSkus = Math.max(0, generalTargetSkus - totalCountedSkus);
+      const generalRate = totalRatePerHour > 0
+        ? totalRatePerHour
+        : (totalCountedSkus > 0 && totalElapsedMs > 0 ? (totalCountedSkus / totalElapsedMs) * 3600000 : 0);
+      const generalRemainingMs = (generalRemainingSkus > 0 && generalRate > 0)
+        ? Math.round((generalRemainingSkus / generalRate) * 3600000)
+        : totalRemainingMs;
+      totalEstimatedMs = totalElapsedMs + generalRemainingMs;
+
+      return {
+        groupEstimates,
+        general: {
+          countedSkus: totalCountedSkus,
+          targetSkus: generalTargetSkus,
+          units: totalCountedUnits,
+          ratePerHour: Math.round(generalRate),
+          elapsedMs: totalElapsedMs,
+          remainingMs: generalRemainingMs,
+          totalEstMs: totalEstimatedMs
+        }
+      };
+    }
+
+    function renderLiveCountersMonitor() {
+      const kpiBox = document.getElementById('live-monitor-kpis');
+      const cardsBox = document.getElementById('live-counters-cards');
+      const tbodyEst = document.getElementById('tbody-live-group-estimates');
+      const sumBadge = document.getElementById('live-counters-summary-badge');
+      const genBadge = document.getElementById('live-duration-general-badge');
+      if (!kpiBox || !cardsBox || !tbodyEst) return;
+
+      const nowMs = Date.now();
+      const counters = collectLiveCountersTelemetry(nowMs);
+      const { groupEstimates, general } = computeGroupAndGeneralDurationEstimates(counters, nowMs);
+
+      const onlineCount = counters.filter(c => c.status === 'online').length;
+      const disconnectedCount = counters.filter(c => c.status === 'disconnected').length;
+      const idleCount = counters.filter(c => c.status === 'idle').length;
+
+      const liveCntEl = document.getElementById('cnt-live-counters');
+      if (liveCntEl) liveCntEl.textContent = String(counters.length);
+      if (sumBadge) {
+        sumBadge.textContent = `${onlineCount} en vivo • ${disconnectedCount} desconectados`;
+        sumBadge.className = disconnectedCount > 0 ? 'badge badge-danger' : 'badge badge-ok';
+      }
+      if (genBadge) {
+        genBadge.textContent = `Estimado General: ${formatDurationHuman(general.totalEstMs)} (Restan ~${formatDurationHuman(general.remainingMs)})`;
+      }
+
+      kpiBox.innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Contadores en Vivo</div>
+          <div class="kpi-val" style="color:var(--success);">${onlineCount} / ${counters.length}</div>
+          <div class="kpi-sub">${idleCount} inactivos • ${disconnectedCount} desconectados</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Desconexiones Detectadas</div>
+          <div class="kpi-val" style="color:${disconnectedCount > 0 ? 'var(--danger)' : 'var(--success)'};">${disconnectedCount}</div>
+          <div class="kpi-sub">Umbral: ${document.getElementById('liveDisconnectThresholdMin')?.value || 5} min sin actividad</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Ritmo General</div>
+          <div class="kpi-val" style="color:var(--primary);">${general.ratePerHour.toLocaleString('es-VE')} SKU/h</div>
+          <div class="kpi-sub">${general.countedSkus.toLocaleString('es-VE')} SKUs • ${fmtNum(general.units)} und</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Duración Estimada General</div>
+          <div class="kpi-val" style="color:var(--purple);">${formatDurationHuman(general.totalEstMs)}</div>
+          <div class="kpi-sub">Transcurrido: ${formatDurationHuman(general.elapsedMs)} • Restante: ~${formatDurationHuman(general.remainingMs)}</div>
+        </div>
+      `;
+
+      if (counters.length === 0) {
+        cardsBox.innerHTML = `<div class="alert alert-info" style="grid-column:1 / -1;">Aún no hay actividad registrada de contadores en esta sesión.</div>`;
+      } else {
+        cardsBox.innerHTML = counters.map(c => `
+          <div class="live-counter-card status-${c.status}">
+            <div class="live-counter-top">
+              <div class="live-counter-name">👤 ${escapeHtml(c.name)}</div>
+              <span class="badge ${c.statusBadgeClass}">${escapeHtml(c.statusLabel)}</span>
+            </div>
+            <div class="live-counter-meta">
+              <div><strong>Hoja:</strong> <span class="mono">${escapeHtml(c.sheetName)}</span> (Grupo ${c.groupNum} • Conteo ${c.conteoNum})</div>
+              <div><strong>Última señal:</strong> ${c.lastSeenMs ? formatCaracasDateTime(c.lastSeenMs) : 'Sin señal'} (hace ${formatDurationHuman(c.idleMs)})</div>
+              <div><strong>Actividad:</strong> ${c.uniqueSkuCount} SKUs únicos • ${fmtNum(c.unitsTotal)} und • ${c.skusPerHour} SKU/h</div>
+              ${c.pendingQueueCount > 0 ? `<div style="color:var(--warning); font-weight:700;">⏳ ${c.pendingQueueCount} lectura(s) en cola local</div>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      tbodyEst.innerHTML = [
+        ...groupEstimates.map(ge => `
+          <tr>
+            <td><strong>${escapeHtml(ge.label)}</strong></td>
+            <td><span class="badge ${ge.activeCounters > 0 ? 'badge-ok' : 'badge-muted'}">${ge.activeCounters} / ${ge.totalCounters} activos</span></td>
+            <td class="num-right mono">${ge.countedSkus.toLocaleString('es-VE')} / ${ge.targetSkus.toLocaleString('es-VE')}</td>
+            <td class="num-right mono">${fmtNum(ge.units)}</td>
+            <td class="num-right mono">${ge.ratePerHour.toLocaleString('es-VE')}</td>
+            <td class="num-right mono">${formatDurationHuman(ge.elapsedMs)}</td>
+            <td class="num-right mono" style="color:var(--warning); font-weight:700;">~${formatDurationHuman(ge.remainingMs)}</td>
+            <td class="num-right mono" style="color:var(--primary); font-weight:800;">${formatDurationHuman(ge.totalEstMs)}</td>
+          </tr>
+        `),
+        `<tr style="background:var(--primary-soft); font-weight:800;">
+          <td>🌐 ESTIMADO GENERAL (4 GRUPOS)</td>
+          <td><span class="badge badge-info">${onlineCount} en vivo</span></td>
+          <td class="num-right mono">${general.countedSkus.toLocaleString('es-VE')} / ${general.targetSkus.toLocaleString('es-VE')}</td>
+          <td class="num-right mono">${fmtNum(general.units)}</td>
+          <td class="num-right mono">${general.ratePerHour.toLocaleString('es-VE')}</td>
+          <td class="num-right mono">${formatDurationHuman(general.elapsedMs)}</td>
+          <td class="num-right mono" style="color:var(--warning);">~${formatDurationHuman(general.remainingMs)}</td>
+          <td class="num-right mono" style="color:var(--primary);">${formatDurationHuman(general.totalEstMs)}</td>
+        </tr>`
+      ].join('');
+
+      // Sincronizar vista dedicada si el usuario abrió la pestaña Contadores en Vivo
+      const mirrorTarget = document.getElementById('tab-live-mirror-mount');
+      const sourceCard = document.getElementById('contadoresEnVivoCard');
+      if (mirrorTarget && sourceCard && document.getElementById('tab-contadores-vivo')?.classList.contains('active')) {
+        if (!mirrorTarget.dataset.syncedOnce) {
+          mirrorTarget.innerHTML = `
+            <div id="live-monitor-kpis-mirror" class="kpi-grid">${kpiBox.innerHTML}</div>
+            <div id="live-counters-cards-mirror" class="live-mon-grid">${cardsBox.innerHTML}</div>
+            <div class="table-wrap"><table><thead><tr><th>Grupo / Alcance</th><th>Contadores Activos</th><th style="text-align:right;">Avance SKUs</th><th style="text-align:right;">Unidades</th><th style="text-align:right;">Ritmo (SKUs/h)</th><th style="text-align:right;">Tiempo Transcurrido</th><th style="text-align:right;">Restante Estimado</th><th style="text-align:right;">Duración Total Est.</th></tr></thead><tbody id="tbody-live-group-estimates-mirror">${tbodyEst.innerHTML}</tbody></table></div>
+          `;
+        }
+      }
     }
 
     function renderBitacora() {
@@ -9347,5 +9986,17 @@
     </div>
   </div>
 
+<script>
+
+    setInterval(() => {
+      if (!document.hidden && sessionState.isCoordinator) {
+        const panelId = document.querySelector('.tab-panel.active')?.id || '';
+        if (panelId === 'tab-bitacora' || panelId === 'tab-contadores-vivo') {
+          renderLiveCountersMonitor();
+        }
+      }
+    }, 10000);
+
+</script>
 </body>
 </html>
