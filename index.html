@@ -8513,12 +8513,27 @@
       if (!c) return null;
       const cPad = padStellar6(c);
       const cNo = c.replace(/^0+/, '');
-      return globalDataMapByBarcode.get(c)
-        || (cNo ? globalDataMapByBarcode.get(cNo) : null)
-        || globalDataMapByStellar.get(cPad)
-        || globalDataMapByStellar.get(c)
-        || (cNo ? globalDataMapByStellar.get(cNo) : null)
-        || null;
+      const candidates = [c, cPad, cNo].filter(Boolean);
+      for (const k of candidates) {
+        if (globalDataMapByBarcode.has(k)) return globalDataMapByBarcode.get(k);
+        if (globalDataMapByStellar.has(k)) return globalDataMapByStellar.get(k);
+      }
+      const gSrc = Array.isArray(state.globalData) ? state.globalData : [];
+      const cLow = c.toLowerCase();
+      for (let i = 0; i < gSrc.length; i++) {
+        const g = gSrc[i];
+        const gSt = String(g.stellar || '').trim();
+        const gStPad = padStellar6(gSt);
+        const gStNo = gSt.replace(/^0+/, '');
+        if (gSt.toLowerCase() === cLow || (cPad && gStPad === cPad) || (cNo && gStNo === cNo)) {
+          return g;
+        }
+        const bcs = splitBarcodes(g.barcode || '').map(x => x.toLowerCase());
+        if (bcs.includes(cLow) || (cNo && bcs.includes(cNo.toLowerCase()))) {
+          return g;
+        }
+      }
+      return null;
     }
 
     function handleGlobalDataFileImport(event) {
@@ -8806,7 +8821,8 @@
       const deptTxt = String(item.dept || 'No especificado').trim();
       const grpTxt = String(item.group || 'No especificado').trim();
       const subTxt = String(item.subgroup || 'No especificado').trim();
-      const msg = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la Data de Tienda, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y a G${Number(state.activeGroup) || 1}_Conteo_1 y G${Number(state.activeGroup) || 1}_Conteo_2?`;
+      const grpNum = Number(state.activeGroup) || 1;
+      const msg = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la ficha actual, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y a G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2?`;
       if (!confirm(msg)) return false;
       const newStoreItem = {
         stellar: st,
@@ -8820,18 +8836,17 @@
       rebuildDataIndexes();
       idbWriteDataMaestro(state.data);
 
-      // Agregar también a Conteo 1 y Conteo 2 del grupo activo (si no existen ya)
-      const grpNum = Number(state.activeGroup) || 1;
       const siblingSheets = [`G${grpNum}_Conteo_1`, `G${grpNum}_Conteo_2`];
+      const addedRowsBySheet = {};
       siblingSheets.forEach(shName => {
         if (!Array.isArray(state.sheets[shName])) state.sheets[shName] = [];
         const list = state.sheets[shName];
-        const already = list.some(r =>
+        let row = list.find(r =>
           (st && padStellar6(r.stellar) === st) ||
           (bc && bc !== '-' && splitBarcodes(r.barcode).includes(bc))
         );
-        if (!already) {
-          list.push({
+        if (!row) {
+          row = {
             id: uid(),
             stellar: st,
             barcode: bc,
@@ -8843,29 +8858,62 @@
             bodega: 0,
             piso: 0,
             merma: 0,
-            estado: 'Sincronizado'
-          });
+            estado: 'Sincronizado',
+            updated_at: Date.now()
+          };
+          list.push(row);
         }
+        addedRowsBySheet[shName] = row;
       });
 
       saveStateNow(true);
       refreshCategoryPickerOptions();
+
       if (cloudEnabled && cloudUrl) {
+        const equipoLbl = `${deviceTag} (${state.userName})`;
         if (sessionState.isCoordinator && sessionMasterKey) {
           sendImmediateCloudAction({
             action: 'upsert_data_item',
-            old_stellar: st,
+            master_key: sessionMasterKey,
             item: newStoreItem,
-            equipo: `${deviceTag} (${state.userName})`
+            equipo: equipoLbl
           });
-        } else {
-          toast('⚠️ Agregado localmente. Subirlo a DATA_MAESTRO en la nube requiere clave de coordinador.', 'warn');
         }
+        siblingSheets.forEach(shName => {
+          const r = addedRowsBySheet[shName];
+          if (!r) return;
+          sendImmediateCloudAction({
+            action: 'batch_sync',
+            hoja_conteo: shName,
+            equipo: equipoLbl,
+            movimientos: [{
+              id_evento: generateUniqueEventId(),
+              hoja_conteo: shName,
+              grupo: grpNum,
+              conteo: shName.endsWith('_2') ? 2 : 1,
+              stellar: r.stellar,
+              barcode: r.barcode,
+              product: r.product,
+              dept: r.dept,
+              group: r.group,
+              subgroup: r.subgroup,
+              almacen: r.almacen || 0,
+              bodega: r.bodega || 0,
+              piso: r.piso || 0,
+              merma: r.merma || 0,
+              delta_almacen: 0,
+              delta_bodega: 0,
+              delta_piso: 0,
+              delta_merma: 0,
+              equipo: equipoLbl,
+              created_at: Date.now()
+            }]
+          });
+        });
       }
-      toast(`✅ Agregado a San Diego: ${newStoreItem.product}`, 'success');
+      toast(`SKU ${st || bc} agregado y sincronizado en G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2.`, 'ok');
       return true;
     }
-
     function refreshCategoryPickerOptions() {
       const numEl = document.getElementById('catPickerGroupNum');
       if (numEl) numEl.textContent = String(state.activeGroup || 1);
