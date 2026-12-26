@@ -3903,7 +3903,7 @@
       return names[locKey] || locKey;
     }
 
-    function processScannerSubmit(forcedCode = null, forcedRowId = null) {
+    async function processScannerSubmit(forcedCode = null, forcedRowId = null) {
       clearTimeout(scannerDropdownTimer);
       const input = document.getElementById('scannerInputMain');
       const drop = document.getElementById('scannerDropMain');
@@ -3947,7 +3947,7 @@
       if (!rowObj) {
         const globalHit = lookupGlobalMaster(rawCode);
         if (globalHit) {
-          const accepted = promptAddFromGlobalToStore(globalHit);
+          const accepted = await promptAddFromGlobalToStoreAsync(globalHit);
           if (!accepted) {
             toast(`Cancelado: no se agregó "${globalHit.product || rawCode}" a ${sheetName}.`, 'info');
             if (input) { input.value = ''; input.focus(); }
@@ -8810,7 +8810,38 @@
         </tr>`).join('') + extraNotice;
     }
 
-    function promptAddFromGlobalToStore(item) {
+    let _globalWarningResolver = null;
+
+    function openGlobalWarningModal(msgHtml, msgText) {
+      const backdrop = document.getElementById('globalWarningModal');
+      const body = document.getElementById('globalWarningBody');
+      const btnOk = document.getElementById('globalWarningConfirmBtn');
+      const btnNo = document.getElementById('globalWarningCancelBtn');
+      if (!backdrop || !body || !btnOk || !btnNo) {
+        return Promise.resolve(confirm(msgText));
+      }
+      body.innerHTML = msgHtml;
+      backdrop.style.display = 'flex';
+      backdrop.classList.add('open');
+
+      return new Promise((resolve) => {
+        const cleanup = (answer) => {
+          backdrop.classList.remove('open');
+          backdrop.style.display = 'none';
+          btnOk.removeEventListener('click', onOk);
+          btnNo.removeEventListener('click', onNo);
+          _globalWarningResolver = null;
+          resolve(answer);
+        };
+        const onOk = () => cleanup(true);
+        const onNo = () => cleanup(false);
+        _globalWarningResolver = cleanup;
+        btnOk.addEventListener('click', onOk);
+        btnNo.addEventListener('click', onNo);
+      });
+    }
+
+    async function promptAddFromGlobalToStoreAsync(item) {
       const st = padStellar6(item.stellar);
       const bc = normCode(item.barcode) || '-';
       const exists = state.data.some(d => st && padStellar6(d.stellar) === st);
@@ -8822,8 +8853,19 @@
       const grpTxt = String(item.group || 'No especificado').trim();
       const subTxt = String(item.subgroup || 'No especificado').trim();
       const grpNum = Number(state.activeGroup) || 1;
-      const msg = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la ficha actual, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y a G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2?`;
-      if (!confirm(msg)) return false;
+      const msgText = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la ficha actual, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y a G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2?`;
+      const msgHtml = `
+        <div style="margin-bottom:10px;">El producto <strong>${escapeHtml(item.product || '(Sin nombre)')}</strong> (Stellar: <span class="mono">${escapeHtml(st || '-')}</span> | Barra: <span class="mono">${escapeHtml(bc)}</span>) <strong>no está en la ficha actual</strong>, pero existe en la <strong>Data Maestra</strong>.</div>
+        <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+          <div><strong>Departamento:</strong> ${escapeHtml(deptTxt)}</div>
+          <div><strong>Grupo:</strong> ${escapeHtml(grpTxt)}</div>
+          <div><strong>Subgrupo:</strong> ${escapeHtml(subTxt)}</div>
+        </div>
+        <div>¿Deseas agregarlo a la <strong>Data de Tienda</strong> y a <strong>G${grpNum}_Conteo_1</strong> y <strong>G${grpNum}_Conteo_2</strong>?</div>
+      `;
+      const accepted = await openGlobalWarningModal(msgHtml, msgText);
+      if (!accepted) return false;
+
       const newStoreItem = {
         stellar: st,
         barcode: bc,
@@ -8913,6 +8955,10 @@
       }
       toast(`SKU ${st || bc} agregado y sincronizado en G${grpNum}_Conteo_1 y G${grpNum}_Conteo_2.`, 'ok');
       return true;
+    }
+
+    function promptAddFromGlobalToStore(item) {
+      return promptAddFromGlobalToStoreAsync(item);
     }
     function refreshCategoryPickerOptions() {
       const numEl = document.getElementById('catPickerGroupNum');
@@ -9088,5 +9134,23 @@
     });
 
   </script>
+
+  <!-- MODAL DE ADVERTENCIA: SKU ENCONTRADO EN DATA MAESTRA (FUERA DE LA FICHA) -->
+  <div id="globalWarningModal" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div class="modal" style="max-width:540px; width:100%; background:#fff; border-radius:12px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,.35);">
+      <div class="card-header" style="border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:14px;">
+        <div>
+          <div class="card-title" style="color:#b45309;">⚠️ SKU no está en la ficha actual</div>
+          <div class="card-subtitle">Se encontró en Data Maestra (pertenece a otro Departamento / Grupo / Subgrupo)</div>
+        </div>
+      </div>
+      <div id="globalWarningBody" style="font-size:13px; line-height:1.55; color:#0f172a; margin-bottom:18px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="globalWarningCancelBtn" class="btn btn-ghost">No, cancelar</button>
+        <button type="button" id="globalWarningConfirmBtn" class="btn btn-primary">Sí, agregar a Conteo 1 y 2</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
