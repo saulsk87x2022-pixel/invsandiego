@@ -6439,6 +6439,7 @@
           const ackSet = new Set(Array.isArray(res.ackIds) ? res.ackIds : []);
           const sentIds = new Set(batch.map(ev => ev.uuid || ev.id_evento));
           let changedQueue = false;
+          let droppedCount = 0;
 
           persistentEventQueue = persistentEventQueue.filter(ev => {
             const evId = ev ? (ev.uuid || ev.id_evento) : '';
@@ -6446,12 +6447,29 @@
             if (ackSet.has(evId)) { changedQueue = true; return false; }
             if (sentIds.has(evId)) {
               ev._okRetries = (Number(ev._okRetries) || 0) + 1;
-              if (ev._okRetries >= 6) { changedQueue = true; return false; }
+              if (ev._okRetries >= 6) {
+                changedQueue = true;
+                droppedCount++;
+                addLocalLog(
+                  ev.hoja_conteo || '',
+                  'SYNC_DROP',
+                  evId,
+                  { barcode: ev.codigo_barra || '', stellar: ev.codigo_stellar || '', product: ev.producto || '' },
+                  ev.ubicacion || '',
+                  ev.cantidad || 0,
+                  'Evento descartado tras 6 intentos sin ACK del servidor'
+                );
+                return false;
+              }
             }
             return true;
           });
 
           if (changedQueue) saveEventQueueToLocalStorage();
+          if (droppedCount > 0) {
+            saveStateNow();
+            toast(`⚠️ ${droppedCount} evento(s) no confirmados fueron descartados y registrados en Bitácora.`, 'warn');
+          }
           const ts = formatCaracasTimeOnly();
           setCloudPill('ok', `Nube OK ${ts}`);
         } else if (res && res.busy) {
@@ -6725,6 +6743,9 @@
             if (rItem.producto && (!localRow.product || localRow.product.startsWith('PROVISIONAL'))) {
               localRow.product = rItem.producto;
             }
+            if (rItem.dep && !localRow.dept) localRow.dept = rItem.dep;
+            if (rItem.grupo && !localRow.group) localRow.group = rItem.grupo;
+            if (rItem.subgrupo && !localRow.subgroup) localRow.subgroup = rItem.subgrupo;
             if (rItem.estado) localRow.estado = rItem.estado;
           }
 
@@ -7227,20 +7248,30 @@
     }
 
     function deleteDataItem(stellar) {
-      state.data = state.data.filter(x => normCode(x.stellar) !== stellar);
+      const targetSt = padStellar6(stellar) || normCode(stellar);
+      state.data = state.data.filter(x => (padStellar6(x.stellar) || normCode(x.stellar)) !== targetSt);
       rebuildDataIndexes();
+      if (typeof refreshCategoryPickerOptions === 'function') refreshCategoryPickerOptions();
       saveStateNow(true);
       renderDataTable();
-      sendImmediateCloudAction({ action: 'delete_data_item', stellar });
+      if (cloudEnabled && cloudUrl && sessionState.isCoordinator && sessionMasterKey) {
+        sendImmediateCloudAction({ action: 'delete_data_item', stellar: targetSt, equipo: `${deviceTag} (${state.userName})` });
+      }
     }
 
     function clearDataOnly() {
       if (!confirm('¿Vaciar DATA_MAESTRO local y en Google Sheets?')) return;
       state.data = [];
+      localDataSig = '';
+      localStorage.removeItem('stellar_sandiego_data_sig');
       rebuildDataIndexes();
+      if (typeof refreshCategoryPickerOptions === 'function') refreshCategoryPickerOptions();
+      updateDataMaestroBanner();
       saveStateNow(true);
       renderDataTable();
-      sendImmediateCloudAction({ action: 'clear_data', equipo: deviceTag });
+      if (cloudEnabled && cloudUrl && sessionState.isCoordinator && sessionMasterKey) {
+        sendImmediateCloudAction({ action: 'clear_data', equipo: `${deviceTag} (${state.userName})` });
+      }
     }
 
     function openEditSkuModal(sheetName, rowId) {
@@ -7277,7 +7308,7 @@
       if (row) {
         const oldSt = normCode(row.stellar);
         const oldBc = row.barcode;
-        const dupRow = list.find(r => r.id !== row.id && normCode(r.stellar) === newStellar);
+        const dupRow = list.find(r => r.id !== row.id && (padStellar6(r.stellar) || normCode(r.stellar)) === newStellar);
 
         if (dupRow) {
           dupRow.almacen = round4(numVal(dupRow.almacen) + numVal(row.almacen));
@@ -8509,7 +8540,7 @@
             return;
           }
 
-          const r0 = (rows[0] || []).map(x => String(x || '').toLowerCase());
+          const r0 = (rows[0] || []).map(x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
           const hasHeader = r0.some(h => h.includes('codigo') || h.includes('producto') || h.includes('stellar') || h.includes('barra') || h.includes('desc'));
           const startIdx = hasHeader ? 1 : 0;
           let idxSt = 0, idxBc = 1, idxPr = 2, idxDp = 3, idxGr = 4, idxSb = 5;
@@ -8721,12 +8752,14 @@
     function clearGlobalDataOnly() {
       if (!confirm('¿Vaciar DATA Maestra Global?')) return;
       state.globalData = [];
+      localGlobalDataSig = '';
+      localStorage.removeItem('stellar_sandiego_global_data_sig');
       rebuildGlobalDataIndexes();
       idbWriteGlobalData([]);
       updateGlobalDataStatus();
       renderGlobalDataTable();
       if (cloudEnabled && cloudUrl && sessionState.isCoordinator && sessionMasterKey) {
-        sendImmediateCloudAction({ action: 'clear_global_data', equipo: deviceTag });
+        sendImmediateCloudAction({ action: 'clear_global_data', equipo: `${deviceTag} (${state.userName})` });
       }
       toast('DATA Maestra Global vaciada.', 'warn');
     }
@@ -8743,6 +8776,9 @@
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">Sin registros en DATA Maestra Global.</td></tr>';
         return;
       }
+      const extraNotice = filtered.length > 100
+        ? `<tr><td colspan="7" style="text-align:center; padding:10px; color:var(--text-muted); font-size:12px;">Mostrando 100 de ${filtered.length.toLocaleString('es-VE')} registros. Usa el buscador para filtrar.</td></tr>`
+        : '';
       tbody.innerHTML = slice.map((d, i) => `
         <tr>
           <td>${i + 1}</td>
@@ -8752,7 +8788,7 @@
           <td>${escapeHtml(d.dept)}</td>
           <td>${escapeHtml(d.group)}</td>
           <td>${escapeHtml(d.subgroup)}</td>
-        </tr>`).join('');
+        </tr>`).join('') + extraNotice;
     }
 
     function promptAddFromGlobalToStore(item) {
