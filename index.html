@@ -2150,13 +2150,10 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">⚡ Exportación Exacta para Stellar (.TXT) — Consolidado Total</div>
-            <div class="card-subtitle">Toma únicamente los SKUs del <strong>Consolidado Total</strong> (sin rellenar con <code>DATA_MAESTRO</code>) • Formato exacto: <code>CODIGO;CANTIDAD</code> • 6 dígitos con ceros a la izquierda • Orden ascendente • Sin encabezado • Salto de línea Windows (<code>\r\n</code>).</div>
+            <div class="card-title">⚡ Exportación Exacta para Stellar (.TXT / CSV Excel) — Consolidado Total</div>
+            <div class="card-subtitle">Toma únicamente los SKUs del <strong>Consolidado Total</strong> (sin rellenar con <code>DATA_MAESTRO</code>) • Descarga en formato <code>.txt.csv</code> (<em>Archivo de valores separados por comas de Microsoft Excel</em>, sin BOM) • 6 dígitos con ceros a la izquierda • Orden ascendente • Sin encabezado • Salto de línea Windows (<code>\r\n</code>).</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn" onclick="copyCargaTxt()">📋 Copiar TXT</button>
-            <button class="btn btn-primary" onclick="downloadCargaTxtFromServer()" title="Solicita el .TXT de Consolidado Total generado directamente desde Google Sheets">☁️ Descargar desde Servidor</button>
-            <button class="btn btn-primary" type="button" onclick="exportExcelCommaCSV()" title="Descargar CSV delimitado por coma para abrir directamente en Excel">📄 CSV Excel (,)</button>
             <button id="btnDownloadCargaTxt" class="btn btn-success btn-lg" onclick="downloadCargaTxt()">⬇️ Descargar Archivo .TXT</button>
           </div>
         </div>
@@ -2212,8 +2209,8 @@
             </select>
           </div>
           <div>
-            <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">Nombre Archivo (.txt)</label>
-            <input id="txtFileName" class="input mono" type="text" value="" style="width:240px;" oninput="txtFileNameEdited = true;" />
+            <label style="font-size:11px; font-weight:700; display:block; color:var(--text-muted);">Nombre Archivo (.txt.csv)</label>
+            <input id="txtFileName" class="input mono" type="text" value="" style="width:310px;" oninput="txtFileNameEdited = true;" />
           </div>
         </div>
 
@@ -2241,7 +2238,7 @@
           <div>
             <div style="font-weight:700; margin-bottom:6px; display:flex; justify-content:space-between;">
               <span>Contenido Exacto del Archivo .TXT</span>
-              <span class="badge badge-ok">Listo para Stellar</span>
+              <span class="badge badge-ok" id="carga-status-badge">Listo para Stellar</span>
             </div>
             <textarea id="txtPreviewArea" class="txt-preview" readonly placeholder="Aquí aparecerá el contenido exacto del archivo .TXT..."></textarea>
           </div>
@@ -2946,7 +2943,17 @@
         ? (cScope === 'DEF' ? 'CONSOLIDADO_TOTAL' : `4GRUPOS_C${cScope}`)
         : `G${scope}_C${cScope}`;
       const grp = (document.getElementById('cfgSweepName')?.value || state.sweepName || 'SAN DIEGO').trim().toUpperCase();
-      return `INV ${grp} ${scopeTag} ${dd}.${mm}.${yy}.txt`;
+      return `INV ${grp} ${scopeTag} ${dd}.${mm}.${yy}.txt.csv`;
+    }
+
+    function normalizeStellarCsvFilename(rawName) {
+      const base = String(rawName || getDefaultTxtFilename()).trim().replace(/[\\/:*?"<>|]+/g, '-');
+      const name = base || getDefaultTxtFilename();
+      const lower = name.toLowerCase();
+      if (lower.endsWith('.txt.csv')) return name;
+      if (lower.endsWith('.csv')) return name.slice(0, -4) + '.txt.csv';
+      if (lower.endsWith('.txt')) return name + '.csv';
+      return name + '.txt.csv';
     }
 
     function toast(msg, type = 'info') {
@@ -6124,6 +6131,20 @@
         }
       }
 
+      const statusBadge = document.getElementById('carga-status-badge');
+      if (statusBadge) {
+        if (faltaCount > 0) {
+          statusBadge.className = 'badge badge-danger';
+          statusBadge.textContent = `Bloqueado (${faltaCount} dif.)`;
+        } else if (validRows.length === 0) {
+          statusBadge.className = 'badge badge-warn';
+          statusBadge.textContent = 'Sin registros';
+        } else {
+          statusBadge.className = 'badge badge-ok';
+          statusBadge.textContent = 'Listo para Stellar (.txt.csv)';
+        }
+      }
+
       const alertBox = document.getElementById('carga-alert-area');
       const alertsHtml = [];
 
@@ -6182,50 +6203,6 @@
       if (cntCargaEl) cntCargaEl.textContent = validRows.length.toLocaleString('es-VE');
     }
 
-    async function downloadCargaTxtFromServer() {
-      if (!cloudEnabled || !cloudUrl) {
-        toast('Configura primero la URL de Google Sheets para descargar directo del servidor.', 'warn');
-        return;
-      }
-      const gScope = document.getElementById('txtGroupScope')?.value || 'ALL';
-      const cScope = document.getElementById('txtConteoScope')?.value || 'DEF';
-      const filterMode = document.getElementById('txtFilterZero')?.value || 'CONSOLIDADO';
-      const decFormat = document.getElementById('txtDecimalFormat')?.value || 'AUTO';
-
-      if (cScope === 'DEF') {
-        const { rows } = build4GroupConsolidatedModel();
-        const pendingDiffRows = getPendingDiffRowsForScope(rows, gScope);
-        if (pendingDiffRows.length > 0) {
-          playScanBeep('provisional');
-          toast(`⛔ Descarga bloqueada: falta revisar ${pendingDiffRows.length} SKU(s) con diferencia en Consolidado Total.`, 'error');
-          openDiffWarningModal(pendingDiffRows);
-          return;
-        }
-      }
-
-      const label = gScope === 'ALL' ? (cScope === 'DEF' ? 'Consolidado Total' : `4 Grupos C${cScope}`) : `G${gScope}_C${cScope}`;
-      try {
-        toast(`Generando .TXT de ${label} en servidor...`, 'info');
-        const url = `${cloudUrl}?action=export_txt&grupo=${encodeURIComponent(gScope)}&conteo=${encodeURIComponent(cScope)}&filter=${encodeURIComponent(filterMode)}&dec=${encodeURIComponent(decFormat)}&t=${Date.now()}`;
-        const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
-        const data = await resp.json();
-        if (data && data.ok && data.export_data) {
-          if (!data.export_data.content.trim()) {
-            toast('El Consolidado Total en el servidor no tiene SKUs listos para exportar.', 'warn');
-            return;
-          }
-          let fileName = (document.getElementById('txtFileName').value || getDefaultTxtFilename()).trim();
-          if (!fileName.toLowerCase().endsWith('.txt')) fileName += '.txt';
-          downloadTextFile(data.export_data.content, fileName, 'text/plain;charset=utf-8');
-          toast(`☁️ ${fileName} descargado (${data.export_data.total_skus} SKUs de Consolidado Total).`, 'success');
-        } else {
-          toast('El servidor no pudo generar el TXT: ' + (data?.error || 'error'), 'danger');
-        }
-      } catch (e) {
-        toast('Sin conexión con servidor. Usa el botón Descargar Archivo .TXT local.', 'warn');
-      }
-    }
-
     function openProvisionalWarningModal(provisionalRows) {
       const body = document.getElementById('provisionalWarningBody');
       if (body) {
@@ -6279,13 +6256,15 @@
     function executeDownloadCargaTxt() {
       const content = document.getElementById('txtPreviewArea').value;
       if (!content.trim()) {
-        toast('No hay datos con Codigo_Stellar para exportar a .TXT.', 'warn');
+        toast('No hay datos con Codigo_Stellar para exportar.', 'warn');
         return;
       }
-      let fileName = (document.getElementById('txtFileName').value || getDefaultTxtFilename()).trim();
-      if (!fileName.toLowerCase().endsWith('.txt')) fileName += '.txt';
-      downloadTextFile(content, fileName, 'text/plain;charset=utf-8');
-      toast(`Archivo ${fileName} descargado.`, 'success');
+      const fileName = normalizeStellarCsvFilename(document.getElementById('txtFileName').value);
+      // Garantiza saltos de línea Windows CRLF (\r\n) porque <textarea> normaliza a LF (\n)
+      const crlfContent = content.replace(/\r?\n/g, '\r\n');
+      const finalContent = crlfContent.endsWith('\r\n') ? crlfContent : (crlfContent + '\r\n');
+      downloadTextFile(finalContent, fileName, 'text/csv;charset=utf-8');
+      toast(`Archivo ${fileName} descargado (CSV para Excel / Stellar).`, 'success');
     }
 
     function openDiffWarningModal(pendingDiffRows) {
@@ -6359,30 +6338,6 @@
         return;
       }
       executeDownloadCargaTxt();
-    }
-
-    function copyCargaTxt() {
-      const scope = document.getElementById('txtGroupScope')?.value || 'ALL';
-      const cScope = document.getElementById('txtConteoScope')?.value || 'DEF';
-      const isDefinitiveScope = (cScope === 'DEF');
-      const { rows } = build4GroupConsolidatedModel();
-      const pendingDiffRows = isDefinitiveScope ? getPendingDiffRowsForScope(rows, scope) : [];
-      if (pendingDiffRows.length > 0) {
-        playScanBeep('provisional');
-        toast(`⛔ Copia bloqueada: falta revisar ${pendingDiffRows.length} SKU(s) con diferencia en Consolidado Total.`, 'error');
-        openDiffWarningModal(pendingDiffRows);
-        return;
-      }
-
-      const area = document.getElementById('txtPreviewArea');
-      if (!area.value.trim()) return;
-      const provisionalRows = getPendingProvisionalsForScope(scope);
-      if (provisionalRows.length > 0) {
-        toast(`⚠️ Aviso: Hay ${provisionalRows.length} provisional(es) con cantidad > 0 excluidos del TXT.`, 'warn');
-      }
-      area.select();
-      navigator.clipboard?.writeText(area.value);
-      toast('Contenido TXT copiado al portapapeles.', 'success');
     }
 
     /* =========================================================================
@@ -8537,7 +8492,7 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function exportBackupJSON() {
