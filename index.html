@@ -1635,7 +1635,7 @@
     <section id="tab-data" class="tab-panel">
       <div class="alert alert-info">
         <div>
-          <strong>📦 Catálogo Maestro (DATA_MAESTRO):</strong> Carga aquí el maestro de Stellar (<code>Codigo_Stellar</code>, <code>Código de Barra</code>, <code>Producto</code>, <code>Departamento</code>, <code>Grupo</code>, <code>Sub Grupo</code>).
+          <strong>🏪 Data de Tienda (DATA_MAESTRO):</strong> Aquí se guardan los SKUs de la tienda San Diego (<code>Codigo_Stellar</code>, <code>Código de Barra</code>, <code>Producto</code>, <code>Departamento</code>, <code>Grupo</code>, <code>Sub Grupo</code>).
           Al escanear en cualquier grupo, si el SKU existe aquí emitirá un pitido corto de confirmación y mostrará alerta verde; si no existe, emitirá tono distinto y lo guardará como <strong>Provisional</strong>.
         </div>
         <button class="btn btn-sm" onclick="toggleDataTabVisibility(false)">🙈 Ocultar DATA</button>
@@ -1644,7 +1644,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">📦 Base Maestra de Productos (DATA_MAESTRO)</div>
+            <div class="card-title">🏪 Data de Tienda — SKUs de la Tienda (DATA_MAESTRO)</div>
             <div class="card-subtitle">Importa Excel (.xlsx / .xlsm), CSV/TXT o pega directo desde Excel (Ctrl+V).</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -1695,15 +1695,15 @@
     <section id="tab-data-global" class="tab-panel">
       <div class="alert alert-info">
         <div>
-          <strong>🌐 Data Maestra Global (Pilar del Buscador Global):</strong> Carga aquí el catálogo general completo.
-          El sistema <strong>siempre busca primero en la Data de la Tienda San Diego</strong>. Solo si el SKU no existe en San Diego, consulta aquí y pregunta si deseas agregarlo.
+          <strong>🌐 Data Maestra (Búsqueda Secundaria / Respaldo):</strong> Catálogo general completo.
+          El buscador unificado <strong>busca primero en la Data de Tienda</strong>; solo si no está ahí, busca en la <strong>Data Maestra</strong> y te advierte Departamento, Grupo y Subgrupo antes de agregarlo.
         </div>
         <button class="btn btn-sm" onclick="toggleDataTabVisibility(false)">🙈 Ocultar Catálogos</button>
       </div>
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">🌐 Catálogo Maestro Global (Búsqueda Secundaria)</div>
+            <div class="card-title">🌐 Data Maestra — Catálogo General (Búsqueda Secundaria)</div>
             <div class="card-subtitle">Importa Excel (.xlsx / .xlsm), CSV o TXT con todas las referencias generales.</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -1870,7 +1870,7 @@
             </div>
             <div class="deck-row">
               <input id="scannerInputMain" class="scanner-input" type="text" autocomplete="off"
-                placeholder="Buscar en DATA Maestro (palabras sueltas, barra o Stellar)..."
+                placeholder="Buscar en la ficha actual (o Data Maestra si no está)..."
                 oninput="onScannerLiveInput()"
                 onfocus="onScannerLiveInput()"
                 onkeydown="handleScannerKeyDown(event)" />
@@ -3454,12 +3454,46 @@
       }, 95);
     }
 
+    function findInActiveSheet(rawQuery) {
+      const q = String(rawQuery || '').trim();
+      if (!q) return [];
+      const qNorm = normalizeSearchText(q);
+      const qCompact = q.toLowerCase();
+      const qPad6 = /^\d+$/.test(q) ? padStellar6(q) : '';
+      const activeList = getActiveSheetList() || [];
+      const out = [];
+      for (let i = 0; i < activeList.length; i++) {
+        const r = activeList[i];
+        const stRaw = String(r.stellar || '');
+        const st6 = padStellar6(stRaw);
+        const bcRaw = String(r.barcode || '');
+        const prRaw = String(r.product || '');
+        const bcTokens = splitBarcodes(bcRaw).map(b => b.toLowerCase());
+        let score = -1;
+        if ((stRaw && stRaw.toLowerCase() === qCompact) || (qPad6 && st6 === qPad6) || bcTokens.includes(qCompact)) {
+          score = 0;
+        } else if (matchesSmartTokens([stRaw, st6, bcRaw, prRaw, r.dept || '', r.group || '', r.subgroup || ''], q)) {
+          const prNorm = normalizeSearchText(prRaw);
+          if ((stRaw && stRaw.toLowerCase().startsWith(qCompact)) || bcTokens.some(b => b.startsWith(qCompact)) || prNorm.startsWith(qNorm)) {
+            score = 1;
+          } else {
+            score = 2;
+          }
+        }
+        if (score >= 0) out.push({ row: r, score });
+      }
+      out.sort((a, b) => a.score - b.score || String(a.row.product || '').localeCompare(String(b.row.product || '')));
+      return out;
+    }
+
     function renderScannerDropdown() {
-      // CAJÓN 1 (EXCLUSIVO CATÁLOGO MAESTRO COMPLETO): búsqueda por palabras sueltas, sin distinción de mayúsculas/tildes
+      // CAJÓN 1: 1) Exclusivamente en la FICHA activa; 2) Si no está, en Data Maestra (con advertencia)
       const input = document.getElementById('scannerInputMain');
       const drop = document.getElementById('scannerDropMain');
       const rawQ = (input?.value || '').trim();
       const qNorm = normalizeSearchText(rawQ);
+      const qCompact = rawQ.toLowerCase();
+      const qPad6 = /^\d+$/.test(rawQ) ? padStellar6(rawQ) : '';
 
       if (!rawQ) {
         drop.classList.remove('open');
@@ -3467,129 +3501,96 @@
         return;
       }
 
-      const tokens = qNorm.split(' ').filter(Boolean);
-      const qCompact = rawQ.toLowerCase();
-      const qPad6 = /^\d+$/.test(rawQ) ? padStellar6(rawQ) : '';
-      const matches = [];
-
-      for (let i = 0; i < state.data.length; i++) {
-        const d = state.data[i];
-        const stRaw = String(d.stellar || '');
-        const st6 = padStellar6(stRaw);
-        const bcRaw = String(d.barcode || '');
-        const prRaw = String(d.product || '');
-
-        let isMatch = false;
-        let score = 10;
-
-        if (stRaw.toLowerCase() === qCompact || (qPad6 && st6 === qPad6) || bcRaw.toLowerCase() === qCompact) {
-          isMatch = true;
-          score = 0;
-        } else if (matchesSmartTokens([stRaw, st6, bcRaw, prRaw, d.dept || '', d.group || ''], rawQ)) {
-          isMatch = true;
-          const prNorm = normalizeSearchText(prRaw);
-          if (stRaw.toLowerCase().startsWith(qCompact) || bcRaw.toLowerCase().startsWith(qCompact) || prNorm.startsWith(qNorm)) {
-            score = 1;
-          } else if (tokens.length > 0 && prNorm.includes(qNorm)) {
-            score = 2;
-          } else {
-            score = 3;
-          }
-        }
-
-        if (isMatch) {
-          matches.push({ source: 'DATA', item: d, score });
-          if (matches.length >= 80 && score > 0) break;
-        }
-      }
-
-      matches.sort((a, b) => a.score - b.score || String(a.item.product || '').localeCompare(String(b.item.product || '')));
-      const top = matches.slice(0, 25);
-
-      if (top.length === 0) {
-        const globalMatches = [];
-        const gSrc = Array.isArray(state.globalData) ? state.globalData : [];
-        for (let i = 0; i < gSrc.length; i++) {
-          const g = gSrc[i];
-          const gStRaw = String(g.stellar || '');
-          const gSt6 = padStellar6(gStRaw);
-          const gBcRaw = String(g.barcode || '');
-          const gPrRaw = String(g.product || '');
-          let gScore = 10;
-          if (gStRaw.toLowerCase() === qCompact || (qPad6 && gSt6 === qPad6) || gBcRaw.toLowerCase() === qCompact) {
-            gScore = 0;
-          } else if (matchesSmartTokens([gStRaw, gSt6, gBcRaw, gPrRaw, g.dept || '', g.group || ''], rawQ)) {
-            const gPrNorm = normalizeSearchText(gPrRaw);
-            gScore = (gStRaw.toLowerCase().startsWith(qCompact) || gBcRaw.toLowerCase().startsWith(qCompact) || gPrNorm.startsWith(qNorm)) ? 1 : 2;
-          } else {
-            continue;
-          }
-          globalMatches.push({ item: g, score: gScore });
-          if (globalMatches.length >= 40 && gScore > 0) break;
-        }
-        if (globalMatches.length > 0) {
-          globalMatches.sort((a, b) => a.score - b.score || String(a.item.product || '').localeCompare(String(b.item.product || '')));
-          const gTop = globalMatches.slice(0, 15);
-          drop.innerHTML = `<div style="padding:8px 12px; font-size:11px; color:var(--primary); font-weight:700; border-bottom:1px solid var(--border);">
-            🌐 Sin coincidencias en San Diego — Resultados secundarios en DATA_GLOBAL (al seleccionar preguntará si deseas agregarlo):
-          </div>` + gTop.map((m, idx) => {
-            const it = m.item;
-            const stLabel = escapeHtml(padStellar6(it.stellar) || 'S/C');
-            const bcVal = (it.barcode && it.barcode !== '-') ? escapeHtml(it.barcode) : '';
-            const deptVal = it.dept ? escapeHtml(it.dept) : '';
-            return `
-              <div class="ls-item ${idx === 0 ? 'active' : ''}"
-                data-source="GLOBAL"
-                data-id=""
-                data-stellar="${escapeHtml(padStellar6(it.stellar) || '')}"
-                data-barcode="${escapeHtml(it.barcode || '')}"
-                onmousedown="selectDropdownItem('GLOBAL', '', '${escapeJsAttr(padStellar6(it.stellar) || '')}', '${escapeJsAttr(it.barcode || '')}')">
-                <div class="ls-item-main">
-                  <div class="ls-item-title">${escapeHtml(it.product || '(Sin nombre)')}</div>
-                  <div class="ls-item-meta">
-                    <span class="code-pill-stellar">Stellar: ${stLabel}</span>
-                    ${bcVal ? `<span class="code-pill-barra">Barra: ${bcVal}</span>` : ''}
-                    ${deptVal ? `<span class="code-pill-dept">• ${deptVal}</span>` : ''}
-                    <span class="badge badge-warn" style="margin-left:auto;">GLOBAL</span>
-                  </div>
+      const fichaMatches = findInActiveSheet(rawQ).slice(0, 25);
+      if (fichaMatches.length > 0) {
+        drop.innerHTML = fichaMatches.map((m, idx) => {
+          const r = m.row;
+          const stLabel = escapeHtml(padStellar6(r.stellar) || 'S/C');
+          const bcVal = (r.barcode && r.barcode !== '-') ? escapeHtml(r.barcode) : '';
+          const deptVal = r.dept ? escapeHtml(r.dept) : '';
+          return `
+            <div class="ls-item ${idx === 0 ? 'active' : ''}"
+              data-source="FICHA"
+              data-id="${escapeHtml(r.id || '')}"
+              data-stellar="${escapeHtml(padStellar6(r.stellar) || '')}"
+              data-barcode="${escapeHtml(r.barcode || '')}"
+              onmousedown="selectDropdownItem('FICHA', '${escapeJsAttr(r.id || '')}', '${escapeJsAttr(padStellar6(r.stellar) || '')}', '${escapeJsAttr(r.barcode || '')}')">
+              <div class="ls-item-main">
+                <div class="ls-item-title">${escapeHtml(r.product || '(Sin nombre)')}</div>
+                <div class="ls-item-meta">
+                  <span class="code-pill-stellar">Stellar: ${stLabel}</span>
+                  ${bcVal ? `<span class="code-pill-barra">Barra: ${bcVal}</span>` : ''}
+                  ${deptVal ? `<span class="code-pill-dept">• ${deptVal}</span>` : ''}
+                  <span class="badge badge-info" style="margin-left:auto;">FICHA</span>
                 </div>
               </div>
-            `;
-          }).join('');
-          drop.classList.add('open');
-          return;
-        }
-        drop.innerHTML = `<div style="padding:10px 12px; color:var(--warning); font-weight:700;">
-          Sin coincidencias en DATA_MAESTRO (${state.data.length.toLocaleString('es-VE')} SKUs)${gSrc.length ? ` ni en DATA_GLOBAL (${gSrc.length.toLocaleString('es-VE')} SKUs)` : ''}. Presiona <strong>Enter</strong> para registrar "${escapeHtml(rawQ)}" como <strong>Provisional</strong> en ${getActiveSheetName()}.
-        </div>`;
+            </div>
+          `;
+        }).join('');
         drop.classList.add('open');
         return;
       }
 
-      drop.innerHTML = top.map((m, idx) => {
-        const it = m.item;
-        const stLabel = escapeHtml(padStellar6(it.stellar) || 'S/C');
-        const bcVal = (it.barcode && it.barcode !== '-') ? escapeHtml(it.barcode) : '';
-        const deptVal = it.dept ? escapeHtml(it.dept) : '';
-        return `
-          <div class="ls-item ${idx === 0 ? 'active' : ''}"
-            data-source="DATA"
-            data-id=""
-            data-stellar="${escapeHtml(padStellar6(it.stellar) || '')}"
-            data-barcode="${escapeHtml(it.barcode || '')}"
-            onmousedown="selectDropdownItem('DATA', '', '${escapeJsAttr(padStellar6(it.stellar) || '')}', '${escapeJsAttr(it.barcode || '')}')">
-            <div class="ls-item-main">
-              <div class="ls-item-title">${escapeHtml(it.product || '(Sin nombre)')}</div>
-              <div class="ls-item-meta">
-                <span class="code-pill-stellar">Stellar: ${stLabel}</span>
-                ${bcVal ? `<span class="code-pill-barra">Barra: ${bcVal}</span>` : ''}
-                ${deptVal ? `<span class="code-pill-dept">• ${deptVal}</span>` : ''}
-                <span class="badge badge-info" style="margin-left:auto;">MAESTRO</span>
+      // Segunda búsqueda: solo en Data Maestra (state.globalData)
+      const globalMatches = [];
+      const gSrc = Array.isArray(state.globalData) ? state.globalData : [];
+      for (let i = 0; i < gSrc.length; i++) {
+        const g = gSrc[i];
+        const gStRaw = String(g.stellar || '');
+        const gSt6 = padStellar6(gStRaw);
+        const gBcRaw = String(g.barcode || '');
+        const gPrRaw = String(g.product || '');
+        let gScore = 10;
+        if ((gStRaw && gStRaw.toLowerCase() === qCompact) || (qPad6 && gSt6 === qPad6) || (gBcRaw && splitBarcodes(gBcRaw).map(b => b.toLowerCase()).includes(qCompact))) {
+          gScore = 0;
+        } else if (matchesSmartTokens([gStRaw, gSt6, gBcRaw, gPrRaw, g.dept || '', g.group || '', g.subgroup || ''], rawQ)) {
+          const gPrNorm = normalizeSearchText(gPrRaw);
+          gScore = (gStRaw.toLowerCase().startsWith(qCompact) || gBcRaw.toLowerCase().startsWith(qCompact) || gPrNorm.startsWith(qNorm)) ? 1 : 2;
+        } else {
+          continue;
+        }
+        globalMatches.push({ item: g, score: gScore });
+        if (globalMatches.length >= 40 && gScore > 0) break;
+      }
+
+      if (globalMatches.length > 0) {
+        globalMatches.sort((a, b) => a.score - b.score || String(a.item.product || '').localeCompare(String(b.item.product || '')));
+        const gTop = globalMatches.slice(0, 15);
+        drop.innerHTML = `<div style="padding:8px 12px; font-size:11px; color:var(--warning); font-weight:700; border-bottom:1px solid var(--border);">
+          ⚠️ No está en la ficha ${getActiveSheetName()} — Encontrado en Data Maestra (pertenece a otro Depto./Grupo; al elegir te preguntará si deseas agregarlo a la ficha):
+        </div>` + gTop.map((m, idx) => {
+          const it = m.item;
+          const stLabel = escapeHtml(padStellar6(it.stellar) || 'S/C');
+          const bcVal = (it.barcode && it.barcode !== '-') ? escapeHtml(it.barcode) : '';
+          const deptVal = it.dept ? escapeHtml(it.dept) : 'Sin Depto.';
+          const grpVal = it.group ? escapeHtml(it.group) : '';
+          const subVal = it.subgroup ? escapeHtml(it.subgroup) : '';
+          return `
+            <div class="ls-item ${idx === 0 ? 'active' : ''}"
+              data-source="GLOBAL"
+              data-id=""
+              data-stellar="${escapeHtml(padStellar6(it.stellar) || '')}"
+              data-barcode="${escapeHtml(it.barcode || '')}"
+              onmousedown="selectDropdownItem('GLOBAL', '', '${escapeJsAttr(padStellar6(it.stellar) || '')}', '${escapeJsAttr(it.barcode || '')}')">
+              <div class="ls-item-main">
+                <div class="ls-item-title">${escapeHtml(it.product || '(Sin nombre)')}</div>
+                <div class="ls-item-meta">
+                  <span class="code-pill-stellar">Stellar: ${stLabel}</span>
+                  ${bcVal ? `<span class="code-pill-barra">Barra: ${bcVal}</span>` : ''}
+                  <span class="code-pill-dept">• Depto: ${deptVal}${grpVal ? ` / ${grpVal}` : ''}${subVal ? ` / ${subVal}` : ''}</span>
+                  <span class="badge badge-warn" style="margin-left:auto;">DATA MAESTRA</span>
+                </div>
               </div>
             </div>
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
+        drop.classList.add('open');
+        return;
+      }
+
+      drop.innerHTML = `<div style="padding:10px 12px; color:var(--warning); font-weight:700;">
+        Sin coincidencias en la ficha ${getActiveSheetName()} ni en Data Maestra (${gSrc.length.toLocaleString('es-VE')} SKUs). Presiona <strong>Enter</strong> para registrar "${escapeHtml(rawQ)}" como <strong>Provisional</strong> en ${getActiveSheetName()}.
+      </div>`;
       drop.classList.add('open');
     }
 
@@ -3857,16 +3858,16 @@
         const rawCode = normCode(document.getElementById('scannerInputMain')?.value);
         if (!rawCode) return;
 
-        // 1) Coincidencia exacta por código de barra o Stellar
-        const masterExact = lookupMaster(rawCode);
+        // 1) Coincidencia exacta exclusivamente en la FICHA activa
+        const rawPad6 = padStellar6(rawCode);
         const activeList = getActiveSheetList();
         const existingInSheet = activeList.find(r =>
           (r.barcode && splitBarcodes(r.barcode).includes(rawCode)) ||
-          (r.stellar && normCode(r.stellar) === rawCode)
+          (r.stellar && (padStellar6(r.stellar) === rawPad6 || normCode(r.stellar) === rawCode))
         );
 
-        if (masterExact || existingInSheet) {
-          processScannerSubmit(rawCode);
+        if (existingInSheet) {
+          processScannerSubmit(rawCode, existingInSheet.id);
           return;
         }
 
@@ -3929,30 +3930,33 @@
 
       const sheetName = getActiveSheetName();
       const activeList = getActiveSheetList();
-      let master = lookupMaster(rawCode);
-      if (!master) {
-        const globalHit = lookupGlobalMaster(rawCode);
-        if (globalHit && promptAddFromGlobalToStore(globalHit)) {
-          master = lookupMaster(rawCode) || globalHit;
-        }
-      }
-      const isRegistered = Boolean(master);
+      const rawPad6 = padStellar6(rawCode);
 
       let rowObj = null;
       if (forcedRowId) {
         rowObj = activeList.find(r => r.id === forcedRowId) || null;
       }
-      if (!rowObj && master) {
-        const mSt = padStellar6(master.stellar);
-        rowObj = activeList.find(r => padStellar6(r.stellar) === mSt) || null;
-      }
       if (!rowObj) {
-        const rawPad6 = padStellar6(rawCode);
         rowObj = activeList.find(r =>
           (r.barcode && splitBarcodes(r.barcode).includes(rawCode)) ||
           (r.stellar && (padStellar6(r.stellar) === rawPad6 || normCode(r.stellar) === rawCode))
         ) || null;
       }
+
+      let master = null;
+      if (!rowObj) {
+        const globalHit = lookupGlobalMaster(rawCode);
+        if (globalHit) {
+          const accepted = promptAddFromGlobalToStore(globalHit);
+          if (!accepted) {
+            toast(`Cancelado: no se agregó "${globalHit.product || rawCode}" a ${sheetName}.`, 'info');
+            if (input) { input.value = ''; input.focus(); }
+            return;
+          }
+          master = globalHit;
+        }
+      }
+      const isRegistered = Boolean(rowObj || master);
 
       if (!rowObj) {
         if (master) {
@@ -8799,7 +8803,10 @@
         toast(`El SKU ${st} ya existe en la Data de San Diego.`, 'info');
         return true;
       }
-      const msg = `El SKU "${item.product}" (Stellar: ${st || '-'}) NO existe en la Data de la Tienda San Diego, pero se encontró en la DATA Maestra Global.\n\n¿Deseas agregarlo a la Data de San Diego y al conteo actual?`;
+      const deptTxt = String(item.dept || 'No especificado').trim();
+      const grpTxt = String(item.group || 'No especificado').trim();
+      const subTxt = String(item.subgroup || 'No especificado').trim();
+      const msg = `⚠️ ADVERTENCIA DE CATÁLOGO\n\nEl SKU "${item.product || '(Sin nombre)'}" (Stellar: ${st || '-'} | Barra: ${bc}) NO está en la Data de Tienda, pero se encontró en la Data Maestra.\n\nPertenece a:\n• Departamento: ${deptTxt}\n• Grupo: ${grpTxt}\n• Subgrupo: ${subTxt}\n\n¿Deseas agregarlo a la Data de Tienda y al conteo actual (${getActiveSheetName()})?`;
       if (!confirm(msg)) return false;
       const newStoreItem = {
         stellar: st,
