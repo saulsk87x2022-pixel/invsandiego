@@ -1711,9 +1711,12 @@
               📥 Importar DATA Global
               <input type="file" accept=".xlsx,.xls,.xlsm,.csv,.txt" style="display:none;" onchange="handleGlobalDataFileImport(event)" />
             </label>
+            <button class="btn btn-primary" onclick="pushFullGlobalDataToCloud('REPLACE')">☁️ Subir Global a Sheets</button>
+            <button class="btn" onclick="pullGlobalDataFromCloud(true)">⬇️ Descargar Global</button>
             <button class="btn btn-ghost" onclick="clearGlobalDataOnly()">🗑️ Vaciar Global</button>
           </div>
         </div>
+        <div id="globalDataStatusText" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;"></div>
         <div class="toolbar">
           <input id="searchGlobalDataInput" class="input" type="text" placeholder="Buscar en DATA Maestra Global..." style="flex:1; min-width:260px;" oninput="renderGlobalDataTable()" />
         </div>
@@ -3007,19 +3010,20 @@
 
       try {
         if (includeFullDataInLocal && state.data.length <= 4000) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const localWithData = { ...state, globalData: [] };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(localWithData));
         } else {
-          const slim = { ...state, data: [] };
+          const slim = { ...state, data: [], globalData: [] };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
         }
       } catch (e) {
         try {
-          const ultraSlim = { ...state, data: [], bitacora: state.bitacora.slice(0, 150) };
+          const ultraSlim = { ...state, data: [], globalData: [], bitacora: state.bitacora.slice(0, 150) };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(ultraSlim));
         } catch (e2) {}
       }
 
-      idbWrite({ ...state, data: [] });
+      idbWrite({ ...state, data: [], globalData: [] });
       if (includeFullDataInLocal) {
         idbWriteDataMaestro(state.data);
       }
@@ -3043,12 +3047,22 @@
         }
       }
 
+      if (!Array.isArray(state.globalData)) state.globalData = [];
+
       const separatedData = await idbReadDataMaestro();
       if (Array.isArray(separatedData) && separatedData.length > 0) {
         state.data = separatedData;
       }
 
+      if (typeof idbReadGlobalData === 'function') {
+        const separatedGlobal = await idbReadGlobalData();
+        if (Array.isArray(separatedGlobal) && separatedGlobal.length > 0) {
+          state.globalData = separatedGlobal;
+        }
+      }
+
       deduplicateDataMaestro();
+      if (typeof rebuildGlobalDataIndexes === 'function') rebuildGlobalDataIndexes();
       for (const s of ALL_GROUP_SHEETS) {
         deduplicateSheetRows(s);
       }
@@ -3493,8 +3507,60 @@
       const top = matches.slice(0, 25);
 
       if (top.length === 0) {
+        const globalMatches = [];
+        const gSrc = Array.isArray(state.globalData) ? state.globalData : [];
+        for (let i = 0; i < gSrc.length; i++) {
+          const g = gSrc[i];
+          const gStRaw = String(g.stellar || '');
+          const gSt6 = padStellar6(gStRaw);
+          const gBcRaw = String(g.barcode || '');
+          const gPrRaw = String(g.product || '');
+          let gScore = 10;
+          if (gStRaw.toLowerCase() === qCompact || (qPad6 && gSt6 === qPad6) || gBcRaw.toLowerCase() === qCompact) {
+            gScore = 0;
+          } else if (matchesSmartTokens([gStRaw, gSt6, gBcRaw, gPrRaw, g.dept || '', g.group || ''], rawQ)) {
+            const gPrNorm = normalizeSearchText(gPrRaw);
+            gScore = (gStRaw.toLowerCase().startsWith(qCompact) || gBcRaw.toLowerCase().startsWith(qCompact) || gPrNorm.startsWith(qNorm)) ? 1 : 2;
+          } else {
+            continue;
+          }
+          globalMatches.push({ item: g, score: gScore });
+          if (globalMatches.length >= 40 && gScore > 0) break;
+        }
+        if (globalMatches.length > 0) {
+          globalMatches.sort((a, b) => a.score - b.score || String(a.item.product || '').localeCompare(String(b.item.product || '')));
+          const gTop = globalMatches.slice(0, 15);
+          drop.innerHTML = `<div style="padding:8px 12px; font-size:11px; color:var(--primary); font-weight:700; border-bottom:1px solid var(--border);">
+            🌐 Sin coincidencias en San Diego — Resultados secundarios en DATA_GLOBAL (al seleccionar preguntará si deseas agregarlo):
+          </div>` + gTop.map((m, idx) => {
+            const it = m.item;
+            const stLabel = escapeHtml(padStellar6(it.stellar) || 'S/C');
+            const bcVal = (it.barcode && it.barcode !== '-') ? escapeHtml(it.barcode) : '';
+            const deptVal = it.dept ? escapeHtml(it.dept) : '';
+            return `
+              <div class="ls-item ${idx === 0 ? 'active' : ''}"
+                data-source="GLOBAL"
+                data-id=""
+                data-stellar="${escapeHtml(padStellar6(it.stellar) || '')}"
+                data-barcode="${escapeHtml(it.barcode || '')}"
+                onmousedown="selectDropdownItem('GLOBAL', '', '${escapeJsAttr(padStellar6(it.stellar) || '')}', '${escapeJsAttr(it.barcode || '')}')">
+                <div class="ls-item-main">
+                  <div class="ls-item-title">${escapeHtml(it.product || '(Sin nombre)')}</div>
+                  <div class="ls-item-meta">
+                    <span class="code-pill-stellar">Stellar: ${stLabel}</span>
+                    ${bcVal ? `<span class="code-pill-barra">Barra: ${bcVal}</span>` : ''}
+                    ${deptVal ? `<span class="code-pill-dept">• ${deptVal}</span>` : ''}
+                    <span class="badge badge-warn" style="margin-left:auto;">GLOBAL</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          drop.classList.add('open');
+          return;
+        }
         drop.innerHTML = `<div style="padding:10px 12px; color:var(--warning); font-weight:700;">
-          Sin coincidencias en DATA_MAESTRO (${state.data.length.toLocaleString('es-VE')} SKUs). Presiona <strong>Enter</strong> para registrar "${escapeHtml(rawQ)}" como <strong>Provisional</strong> en ${getActiveSheetName()}.
+          Sin coincidencias en DATA_MAESTRO (${state.data.length.toLocaleString('es-VE')} SKUs)${gSrc.length ? ` ni en DATA_GLOBAL (${gSrc.length.toLocaleString('es-VE')} SKUs)` : ''}. Presiona <strong>Enter</strong> para registrar "${escapeHtml(rawQ)}" como <strong>Provisional</strong> en ${getActiveSheetName()}.
         </div>`;
         drop.classList.add('open');
         return;
@@ -4833,6 +4899,8 @@
       const dataFmt = state.data.length.toLocaleString('es-VE');
       document.getElementById('cnt-data').textContent = dataFmt;
       document.getElementById('top-cnt-data').textContent = dataFmt;
+      const gCntEl = document.getElementById('cnt-data-global');
+      if (gCntEl) gCntEl.textContent = (Array.isArray(state.globalData) ? state.globalData.length : 0).toLocaleString('es-VE');
       document.getElementById('cnt-bit').textContent = state.bitacora.length.toLocaleString('es-VE');
 
       // Actualizar contadores por grupo G1..G4
@@ -6098,6 +6166,10 @@
     let dataPullRetryTimer = null;
     let dataPullRetryCount = 0;
     let localDataSig = localStorage.getItem('stellar_sandiego_data_sig') || '';
+    let isSyncingGlobalDataCloud = false;
+    let globalDataPullRetryTimer = null;
+    let globalDataPullRetryCount = 0;
+    let localGlobalDataSig = localStorage.getItem('stellar_sandiego_global_data_sig') || '';
     let hasInitialCloudSync = false;
 
     let cloudRetryAttempt = 0;
@@ -6231,6 +6303,7 @@
         cantidad: Number(evData.cantidad) || 0,
         modo: evData.modo || 'add',
         valores: evData.valores || null,
+        force: Boolean(evData.force),
         estado: evData.estado || 'Sincronizado',
         equipo: `${deviceTag} (${operatorName})`,
         created_at: Date.now()
@@ -6295,18 +6368,23 @@
       if (bc) localTombstones.set(`${sheetName}|BC:${bc}`, ts);
     }
 
-    function isBlockedByTombstone(sheetName, stellar, barcode) {
+    function isBlockedByTombstone(sheetName, stellar, barcode, minCreatedAt = 0) {
       const now = Date.now();
+      const floorTs = Number(minCreatedAt) || 0;
       const allTs = localTombstones.get(`${sheetName}|ALL`) || 0;
-      if (allTs && (now - allTs) < 40000) return true;
+      if (allTs && allTs > floorTs && (now - allTs) < 40000) return true;
       const st = padStellar6(stellar);
       const bc = normCloudBarcode(barcode);
-      if (st && (now - (localTombstones.get(`${sheetName}|ST:${st}`) || 0)) < 40000) return true;
-      if (bc && (now - (localTombstones.get(`${sheetName}|BC:${bc}`) || 0)) < 40000) return true;
+      const stTs = st ? (localTombstones.get(`${sheetName}|ST:${st}`) || 0) : 0;
+      if (stTs && stTs > floorTs && (now - stTs) < 40000) return true;
+      const bcTs = bc ? (localTombstones.get(`${sheetName}|BC:${bc}`) || 0) : 0;
+      if (bcTs && bcTs > floorTs && (now - bcTs) < 40000) return true;
 
       for (let i = 0; i < persistentActionQueue.length; i++) {
         const act = persistentActionQueue[i];
         if (!act) continue;
+        const actTs = Number(act._queued_at) || 0;
+        if (floorTs && actTs && actTs < floorTs) continue;
         if (act.action === 'clear_conteo') {
           if (act.hoja_conteo === 'ALL_SHEETS' || act.hoja_conteo === sheetName) return true;
         } else if (act.action === 'delete_row') {
@@ -6325,12 +6403,15 @@
         ? customDelayMs
         : (CLOUD_FLUSH_MS + Math.floor(Math.random() * 650));
       cloudFlushTimer = setTimeout(() => {
+        cloudFlushTimer = null;
         flushCloudQueue();
       }, baseDelay);
     }
 
     async function flushCloudQueue() {
       if (!cloudEnabled || !cloudUrl || isCloudPushing) return;
+      clearTimeout(cloudFlushTimer);
+      cloudFlushTimer = null;
       if (persistentEventQueue.length === 0) return;
       if (navigator.onLine === false) {
         setCloudPill('error', `Offline (${persistentEventQueue.length} en cola)`);
@@ -6390,7 +6471,7 @@
       } finally {
         isCloudPushing = false;
         if (persistentEventQueue.length > 0 && !cloudFlushTimer) {
-          scheduleCloudFlush();
+          scheduleCloudFlush(450);
         }
       }
     }
@@ -6558,7 +6639,16 @@
             updateDataMaestroBanner();
           }
 
-          if (!isCloudPushing && !isSyncingDataCloud && getTotalPendingSyncCount() === 0) {
+          const remoteGlobalCount = Number(data.global_data_count) || 0;
+          const remoteGlobalSig = String(data.global_data_sig || '');
+          if (remoteGlobalCount > 0 && !isSyncingGlobalDataCloud && (remoteGlobalSig !== localGlobalDataSig || state.globalData.length === 0)) {
+            if (typeof pullGlobalDataFromCloud === 'function') pullGlobalDataFromCloud(false);
+          } else if (remoteGlobalCount === 0 && localGlobalDataSig && remoteGlobalDataSig !== localGlobalDataSig) {
+            localGlobalDataSig = remoteGlobalDataSig;
+            localStorage.setItem('stellar_sandiego_global_data_sig', localGlobalDataSig);
+          }
+
+          if (!isCloudPushing && !isSyncingDataCloud && !isSyncingGlobalDataCloud && getTotalPendingSyncCount() === 0) {
             const ts = formatCaracasTimeOnly();
             setCloudPill('ok', `Nube 5s • ${ts}`);
           }
@@ -6602,9 +6692,15 @@
           if (!skuKey) continue;
           remoteKeys.add(skuKey);
 
-          let localRow = localList.find(x =>
-            (st && padStellar6(x.stellar) === st) || (!st && bc && normCloudBarcode(x.barcode) === bc)
-          );
+          let localRow = localList.find(x => st && padStellar6(x.stellar) === st);
+          if (!localRow && bc) {
+            localRow = localList.find(x => {
+              const lSt = padStellar6(x.stellar);
+              const lIsProv = !lSt || lSt.startsWith('PROV');
+              const rIsProv = !st || st.startsWith('PROV');
+              return normCloudBarcode(x.barcode) === bc && (rIsProv || lIsProv);
+            });
+          }
 
           if (!localRow) {
             const master = lookupMasterByStellar(st) || lookupMaster(bc);
@@ -6650,7 +6746,7 @@
 
         // Aplicar borrados sincronizados (tombstones) y conservar filas activas o pendientes en cola local
         state.sheets[sName] = localList.filter(r => {
-          if (isBlockedByTombstone(sName, r.stellar, r.barcode)) return false;
+          if (isBlockedByTombstone(sName, r.stellar, r.barcode, r._localTouchedAt || 0)) return false;
           if (!hasInitialCloudSync) return true;
           if (r._awaitingQty === true) return true;
           if (r.id === activeHighlightedRowId) return true;
@@ -6834,6 +6930,7 @@
         }
         dataPullRetryCount = 0;
         rebuildDataIndexes();
+        if (typeof refreshCategoryPickerOptions === 'function') refreshCategoryPickerOptions();
         saveStateNow(true);
         if (document.getElementById('tab-data')?.classList.contains('active')) renderDataTable();
         setCloudPill('ok', `DATA (${state.data.length.toLocaleString('es-VE')})`);
@@ -6997,6 +7094,7 @@
       if (topBtn) topBtn.classList.toggle('btn-primary', tabId === 'tab-data');
 
       if (tabId === 'tab-data') renderDataTable();
+      if (tabId === 'tab-data-global' && typeof renderGlobalDataTable === 'function') renderGlobalDataTable();
       if (tabId === 'tab-toma') renderActiveSheetTable();
       if (tabId === 'tab-consolidado') renderConsolidado4Grupos();
       if (tabId === 'tab-consolidado-total') renderConsolidadoTotalC3();
@@ -7008,6 +7106,7 @@
       updateAllCounters();
       const activePanel = document.querySelector('.tab-panel.active')?.id || 'tab-toma';
       if (activePanel === 'tab-data') renderDataTable();
+      else if (activePanel === 'tab-data-global' && typeof renderGlobalDataTable === 'function') renderGlobalDataTable();
       else if (activePanel === 'tab-toma') renderActiveSheetTable();
       else if (activePanel === 'tab-consolidado') renderConsolidado4Grupos();
       else if (activePanel === 'tab-consolidado-total') renderConsolidadoTotalC3();
@@ -8315,7 +8414,63 @@
         }
       }
       const cntEl = document.getElementById('cnt-data-global');
-      if (cntEl) cntEl.textContent = String(state.globalData.length);
+      if (cntEl) cntEl.textContent = state.globalData.length.toLocaleString('es-VE');
+    }
+
+    function updateGlobalDataStatus(msg = '') {
+      const el = document.getElementById('globalDataStatusText');
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+      } else {
+        const total = Array.isArray(state.globalData) ? state.globalData.length : 0;
+        el.textContent = total > 0
+          ? `🌐 ${total.toLocaleString('es-VE')} SKUs cargados en DATA_GLOBAL local (búsqueda secundaria).`
+          : 'Sin registros en DATA_GLOBAL. Importa un archivo o descárgalo desde Google Sheets.';
+      }
+    }
+
+    function parseDelimitedLineQuoted_(line, delim) {
+      const out = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delim && !inQuotes) {
+          out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseGlobalCsvRows_(text) {
+      const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length === 0) return [];
+      const first = lines[0];
+      const countUnquoted = (s, d) => {
+        let q = false, c = 0;
+        for (let i = 0; i < s.length; i++) {
+          if (s[i] === '"') q = !q;
+          else if (!q && s[i] === d) c++;
+        }
+        return c;
+      };
+      const cTab = countUnquoted(first, '\t');
+      const cSemi = countUnquoted(first, ';');
+      const cComma = countUnquoted(first, ',');
+      const delim = cTab > 0 ? '\t' : (cSemi >= cComma ? ';' : ',');
+      return lines.map(line => parseDelimitedLineQuoted_(line, delim));
     }
 
     function lookupGlobalMaster(code) {
@@ -8340,43 +8495,227 @@
           let rows = [];
           const name = file.name.toLowerCase();
           if (name.endsWith('.csv') || name.endsWith('.txt')) {
-            const text = String(e.target.result || '');
-            rows = text.split(/\r?\n/).map(l => l.split(/[;\t,]/));
+            rows = parseGlobalCsvRows_(e.target.result);
           } else if (typeof XLSX !== 'undefined') {
             const wb = XLSX.read(e.target.result, { type: 'array' });
-            const ws = wb.Sheets[wb.SheetNames[0]];
-            rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            const sheetName = wb.Sheets['DATA_GLOBAL'] ? 'DATA_GLOBAL' : wb.SheetNames[0];
+            rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+          } else {
+            toast('Librería XLSX no disponible; usa CSV o TXT.', 'warn');
+            return;
           }
+          if (!rows.length) {
+            toast('El archivo está vacío.', 'warn');
+            return;
+          }
+
+          const r0 = (rows[0] || []).map(x => String(x || '').toLowerCase());
+          const hasHeader = r0.some(h => h.includes('codigo') || h.includes('producto') || h.includes('stellar') || h.includes('barra') || h.includes('desc'));
+          const startIdx = hasHeader ? 1 : 0;
+          let idxSt = 0, idxBc = 1, idxPr = 2, idxDp = 3, idxGr = 4, idxSb = 5;
+          if (hasHeader) {
+            const fSt = r0.findIndex(h => h.includes('stellar') || (h.includes('cod') && !h.includes('barra')));
+            const fBc = r0.findIndex(h => h.includes('barra'));
+            const fPr = r0.findIndex(h => h.includes('prod') || h.includes('desc'));
+            const fDp = r0.findIndex(h => h.includes('dep'));
+            const fGr = r0.findIndex(h => h === 'grupo' || (h.includes('grupo') && !h.includes('sub')));
+            const fSb = r0.findIndex(h => h.includes('sub'));
+            if (fSt >= 0) idxSt = fSt;
+            if (fBc >= 0) idxBc = fBc;
+            if (fPr >= 0) idxPr = fPr;
+            if (fDp >= 0) idxDp = fDp;
+            if (fGr >= 0) idxGr = fGr;
+            if (fSb >= 0) idxSb = fSb;
+          }
+
+          const seenSt = new Set();
           const parsed = [];
-          for (let i = 1; i < rows.length; i++) {
+          for (let i = startIdx; i < rows.length; i++) {
             const r = rows[i];
             if (!r || r.length < 2) continue;
-            const st = padStellar6(r[0]);
-            const bc = normCode(r[1]) || '-';
-            const pr = String(r[2] || '').trim();
+            const st = padStellar6(r[idxSt]);
+            const bc = normCode(r[idxBc]) || '-';
+            const pr = String(r[idxPr] || '').trim();
             if (!st && !pr) continue;
+            if (st && seenSt.has(st)) continue;
+            if (st) seenSt.add(st);
             parsed.push({
-              stellar: st, barcode: bc, product: pr,
-              dept: String(r[3] || '').trim(),
-              group: String(r[4] || '').trim(),
-              subgroup: String(r[5] || '').trim()
+              stellar: st,
+              barcode: bc,
+              product: pr,
+              dept: idxDp < r.length ? String(r[idxDp] || '').trim() : '',
+              group: idxGr < r.length ? String(r[idxGr] || '').trim() : '',
+              subgroup: idxSb < r.length ? String(r[idxSb] || '').trim() : ''
             });
           }
+
           state.globalData = parsed;
           rebuildGlobalDataIndexes();
           idbWriteGlobalData(state.globalData);
+          updateGlobalDataStatus();
           renderGlobalDataTable();
-          toast(`🌐 DATA Maestra Global cargada: ${parsed.length} SKUs`, 'success');
+          toast(`🌐 DATA Maestra Global cargada: ${parsed.length.toLocaleString('es-VE')} SKUs únicos`, 'success');
+          if (cloudEnabled && cloudUrl && sessionState.isCoordinator && sessionMasterKey && parsed.length > 0) {
+            pushFullGlobalDataToCloud('REPLACE');
+          }
         } catch (err) {
           toast('Error al importar DATA Maestra Global', 'danger');
         }
       };
       if (file.name.toLowerCase().endsWith('.csv') || file.name.toLowerCase().endsWith('.txt')) {
-        reader.readAsText(file);
+        reader.readAsText(file, 'UTF-8');
       } else {
         reader.readAsArrayBuffer(file);
       }
       event.target.value = '';
+    }
+
+    async function pushFullGlobalDataToCloud(syncMode = 'REPLACE') {
+      if (!cloudEnabled || !cloudUrl || isSyncingGlobalDataCloud) return;
+      if (!Array.isArray(state.globalData) || state.globalData.length === 0) {
+        toast('La base DATA_GLOBAL local está vacía.', 'warn');
+        return;
+      }
+      if (!sessionState.isCoordinator || !sessionMasterKey) {
+        toast('🔐 Subir DATA_GLOBAL requiere sesión de coordinador activa.', 'warn');
+        return;
+      }
+
+      isSyncingGlobalDataCloud = true;
+      const CHUNK_SIZE = 1500;
+      const total = state.globalData.length;
+      const totalChunks = Math.ceil(total / CHUNK_SIZE);
+      const userLabel = `${deviceTag} (${state.userName})`;
+
+      try {
+        for (let c = 0; c < totalChunks; c++) {
+          const slice = state.globalData.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
+          const isFirst = (c === 0);
+          const isLast = (c === totalChunks - 1);
+          setCloudPill('syncing', `Subiendo GLOBAL (${Math.min((c + 1) * CHUNK_SIZE, total)}/${total})...`);
+          updateGlobalDataStatus(`⏳ Subiendo DATA_GLOBAL: ${Math.min((c + 1) * CHUNK_SIZE, total).toLocaleString('es-VE')} / ${total.toLocaleString('es-VE')} SKUs...`);
+
+          const resp = await fetch(cloudUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'sync_global_data_batch',
+              master_key: sessionMasterKey,
+              clear_first: isFirst && syncMode === 'REPLACE',
+              mode: syncMode,
+              is_last: isLast,
+              equipo: userLabel,
+              items: slice
+            })
+          });
+          const res = await resp.json();
+          if (!res || !res.ok) throw new Error(res?.error || 'Error subiendo DATA_GLOBAL');
+          if (isLast && res.global_data_version) {
+            const firstSt = state.globalData[0]?.stellar || '';
+            const lastSt = state.globalData[total - 1]?.stellar || '';
+            localGlobalDataSig = `${res.global_data_version}_${res.global_data_count}_${firstSt}|${lastSt}`;
+            localStorage.setItem('stellar_sandiego_global_data_sig', localGlobalDataSig);
+          }
+        }
+        setCloudPill('ok', `GLOBAL OK (${total.toLocaleString('es-VE')})`);
+        updateGlobalDataStatus(`☁️ DATA_GLOBAL sincronizada en Google Sheets (${total.toLocaleString('es-VE')} SKUs).`);
+        toast(`☁️ DATA_GLOBAL (${total.toLocaleString('es-VE')} productos) subida a Google Sheets.`, 'success');
+      } catch (err) {
+        setCloudPill('error', 'Error subiendo GLOBAL');
+        updateGlobalDataStatus('⚠️ Error al subir DATA_GLOBAL: ' + err.message);
+        toast('Error subiendo DATA_GLOBAL: ' + err.message, 'danger');
+      } finally {
+        isSyncingGlobalDataCloud = false;
+      }
+    }
+
+    async function pullGlobalDataFromCloud(notifyUser = true) {
+      if (!cloudEnabled || !cloudUrl) {
+        if (notifyUser) toast('Configura primero la URL de Google Sheets.', 'warn');
+        return;
+      }
+      if (isSyncingGlobalDataCloud) return;
+
+      clearTimeout(globalDataPullRetryTimer);
+      isSyncingGlobalDataCloud = true;
+      const CHUNK_LIMIT = 4000;
+      const collected = [];
+      let offset = 0;
+      let totalRemote = 0;
+      let finalSig = '';
+
+      updateGlobalDataStatus('⏳ Descargando DATA_GLOBAL desde Google Sheets...');
+
+      try {
+        while (true) {
+          const url = `${cloudUrl}?action=get_global_data&compact=1&offset=${offset}&limit=${CHUNK_LIMIT}&t=${Date.now()}`;
+          const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
+          const data = await resp.json();
+          if (!data || !data.ok) throw new Error(data?.error || 'Respuesta inválida de get_global_data');
+
+          totalRemote = Number(data.data_count) || 0;
+          if (data.data_sig) finalSig = String(data.data_sig);
+
+          const batch = Array.isArray(data.data_items) ? data.data_items : [];
+          for (let i = 0; i < batch.length; i++) {
+            const d = batch[i];
+            if (Array.isArray(d)) {
+              collected.push({
+                stellar: padStellar6(d[0]),
+                barcode: normCode(d[1]) || '-',
+                product: String(d[2] || '').trim(),
+                dept: String(d[3] || '').trim(),
+                group: String(d[4] || '').trim(),
+                subgroup: String(d[5] || '').trim()
+              });
+            } else if (d && typeof d === 'object') {
+              collected.push({
+                stellar: padStellar6(d.stellar),
+                barcode: normCode(d.barcode) || '-',
+                product: String(d.product || '').trim(),
+                dept: String(d.dept || '').trim(),
+                group: String(d.group || '').trim(),
+                subgroup: String(d.subgroup || '').trim()
+              });
+            }
+          }
+
+          const pct = totalRemote > 0 ? Math.min(100, Math.round((collected.length / totalRemote) * 100)) : 100;
+          updateGlobalDataStatus(`⏳ Descargando DATA_GLOBAL: ${collected.length.toLocaleString('es-VE')} / ${totalRemote.toLocaleString('es-VE')} SKUs (${pct}%)`);
+
+          if (!data.has_more || batch.length === 0) break;
+          offset += CHUNK_LIMIT;
+        }
+
+        const seen = new Set();
+        const deduped = [];
+        for (const item of collected) {
+          const st = padStellar6(item.stellar);
+          if (st && seen.has(st)) continue;
+          if (st) seen.add(st);
+          deduped.push({ ...item, stellar: st });
+        }
+
+        state.globalData = deduped;
+        if (finalSig) {
+          localGlobalDataSig = finalSig;
+          localStorage.setItem('stellar_sandiego_global_data_sig', localGlobalDataSig);
+        }
+        globalDataPullRetryCount = 0;
+        rebuildGlobalDataIndexes();
+        idbWriteGlobalData(state.globalData);
+        updateGlobalDataStatus();
+        if (document.getElementById('tab-data-global')?.classList.contains('active')) renderGlobalDataTable();
+        if (notifyUser) toast(`🌐 DATA_GLOBAL sincronizada (${state.globalData.length.toLocaleString('es-VE')} SKUs).`, 'success');
+      } catch (e) {
+        globalDataPullRetryCount = Math.min(globalDataPullRetryCount + 1, 5);
+        const retryMs = Math.min(15000, 3000 * globalDataPullRetryCount);
+        updateGlobalDataStatus(`⚠️ Falló la descarga de DATA_GLOBAL. Reintentando en ${Math.round(retryMs / 1000)}s...`);
+        if (notifyUser) toast('Error descargando DATA_GLOBAL; reintentando automáticamente.', 'warn');
+        globalDataPullRetryTimer = setTimeout(() => pullGlobalDataFromCloud(false), retryMs);
+      } finally {
+        isSyncingGlobalDataCloud = false;
+      }
     }
 
     function clearGlobalDataOnly() {
@@ -8384,13 +8723,18 @@
       state.globalData = [];
       rebuildGlobalDataIndexes();
       idbWriteGlobalData([]);
+      updateGlobalDataStatus();
       renderGlobalDataTable();
+      if (cloudEnabled && cloudUrl && sessionState.isCoordinator && sessionMasterKey) {
+        sendImmediateCloudAction({ action: 'clear_global_data', equipo: deviceTag });
+      }
       toast('DATA Maestra Global vaciada.', 'warn');
     }
 
     function renderGlobalDataTable() {
       const tbody = document.getElementById('tbody-data-global');
       if (!tbody) return;
+      updateGlobalDataStatus();
       const q = (document.getElementById('searchGlobalDataInput')?.value || '').trim();
       const src = Array.isArray(state.globalData) ? state.globalData : [];
       const filtered = q ? src.filter(d => matchesSmartTokens([d.stellar, d.barcode, d.product, d.dept, d.group, d.subgroup], q)) : src;
@@ -8412,14 +8756,41 @@
     }
 
     function promptAddFromGlobalToStore(item) {
-      const msg = `El SKU "${item.product}" (Stellar: ${item.stellar}) NO existe en la Data de la Tienda San Diego, pero se encontró en la DATA Maestra Global.\n\n¿Deseas agregarlo a la Data de San Diego y al conteo actual?`;
+      const st = padStellar6(item.stellar);
+      const bc = normCode(item.barcode) || '-';
+      const exists = state.data.some(d => st && padStellar6(d.stellar) === st);
+      if (exists) {
+        toast(`El SKU ${st} ya existe en la Data de San Diego.`, 'info');
+        return true;
+      }
+      const msg = `El SKU "${item.product}" (Stellar: ${st || '-'}) NO existe en la Data de la Tienda San Diego, pero se encontró en la DATA Maestra Global.\n\n¿Deseas agregarlo a la Data de San Diego y al conteo actual?`;
       if (!confirm(msg)) return false;
-      const newStoreItem = { ...item };
+      const newStoreItem = {
+        stellar: st,
+        barcode: bc,
+        product: String(item.product || '').trim(),
+        dept: String(item.dept || '').trim(),
+        group: String(item.group || '').trim(),
+        subgroup: String(item.subgroup || '').trim()
+      };
       state.data.push(newStoreItem);
       rebuildDataIndexes();
       idbWriteDataMaestro(state.data);
+      saveStateNow(true);
       refreshCategoryPickerOptions();
-      toast(`✅ Agregado a San Diego: ${item.product}`, 'success');
+      if (cloudEnabled && cloudUrl) {
+        if (sessionState.isCoordinator && sessionMasterKey) {
+          sendImmediateCloudAction({
+            action: 'upsert_data_item',
+            old_stellar: st,
+            item: newStoreItem,
+            equipo: `${deviceTag} (${state.userName})`
+          });
+        } else {
+          toast('⚠️ Agregado localmente. Subirlo a DATA_MAESTRO en la nube requiere clave de coordinador.', 'warn');
+        }
+      }
+      toast(`✅ Agregado a San Diego: ${newStoreItem.product}`, 'success');
       return true;
     }
 
@@ -8486,47 +8857,114 @@
         toast('Selecciona una categoría válida con SKUs en San Diego.', 'warn');
         return;
       }
-      const targetSheets = bothConteos
-        ? [`G${state.activeGroup}_Conteo_1`, `G${state.activeGroup}_Conteo_2`]
+
+      const activeG = sessionState.isCoordinator ? (state.activeGroup || 1) : sessionState.group;
+      const targetSheets = (bothConteos && sessionState.isCoordinator)
+        ? [`G${activeG}_Conteo_1`, `G${activeG}_Conteo_2`]
         : [getActiveSheetName()];
 
+      const operatorName = (sessionState.active && sessionState.name)
+        ? sessionState.name
+        : (document.getElementById('cfgUserName')?.value.trim() || state.userName);
+      const nowMs = Date.now();
       let addedTotal = 0;
+
       for (const sh of targetSheets) {
+        const mSheet = sh.match(/^G(\d)_Conteo_(\d)$/);
+        const gNum = mSheet ? Number(mSheet[1]) : activeG;
+        const cNum = mSheet ? Number(mSheet[2]) : (state.activeConteo || 1);
+
         if (!state.sheets[sh]) state.sheets[sh] = [];
         const existingSt = new Set(state.sheets[sh].map(r => padStellar6(r.stellar)).filter(Boolean));
+        const existingProvBc = new Set(
+          state.sheets[sh]
+            .filter(r => {
+              const s = padStellar6(r.stellar);
+              return !s || s.startsWith('PROV');
+            })
+            .map(r => normCloudBarcode(r.barcode))
+            .filter(Boolean)
+        );
+
+        const allTs = localTombstones.get(`${sh}|ALL`) || 0;
+        if (allTs && allTs <= nowMs) {
+          localTombstones.delete(`${sh}|ALL`);
+        }
+
         for (const m of matches) {
           const st = padStellar6(m.stellar);
+          const bcRaw = m.barcode || '-';
+          const bcNorm = normCloudBarcode(bcRaw);
+          if (!st && !bcNorm) continue;
           if (st && existingSt.has(st)) continue;
+          if (!st && bcNorm && existingProvBc.has(bcNorm)) continue;
+
+          if (st) localTombstones.delete(`${sh}|ST:${st}`);
+          if (bcNorm) localTombstones.delete(`${sh}|BC:${bcNorm}`);
+
           state.sheets[sh].push({
             id: uid(),
             stellar: st,
-            barcode: m.barcode || '-',
+            barcode: bcRaw,
             product: m.product || '',
             dept: m.dept || '',
             group: m.group || '',
             subgroup: m.subgroup || '',
-            almacen: 0, bodega: 0, piso: 0, merma: 0,
-            estado: 'Sincronizado'
+            almacen: 0,
+            bodega: 0,
+            piso: 0,
+            merma: 0,
+            estado: 'Pendiente',
+            _localTouchedAt: nowMs
           });
+
+          const eventUuid = generateUniqueEventId();
+          persistentEventQueue.push({
+            uuid: eventUuid,
+            id_evento: eventUuid,
+            hoja_conteo: sh,
+            grupo_num: gNum,
+            conteo_num: cNum,
+            codigo_barra: bcRaw,
+            codigo_stellar: st,
+            producto: m.product || '',
+            dep: m.dept || '',
+            grupo: m.group || '',
+            subgrupo: m.subgroup || '',
+            ubicacion: 'piso_venta',
+            cantidad: 0,
+            modo: 'add',
+            valores: null,
+            force: true,
+            estado: 'Sincronizado',
+            equipo: `${deviceTag} (${operatorName})`,
+            created_at: nowMs
+          });
+
           if (st) existingSt.add(st);
+          else if (bcNorm) existingProvBc.add(bcNorm);
           addedTotal++;
         }
       }
+
+      if (addedTotal === 0) {
+        toast('Todos los SKUs de esa categoría ya estaban cargados en el grupo seleccionado.', 'info');
+        return;
+      }
+
+      saveEventQueueToLocalStorage();
       saveStateNow();
       updateGroupSelectorVisuals();
       renderActiveSheetTable();
-      toast(`⚡ ${addedTotal} registros halados al Grupo ${state.activeGroup} (${targetSheets.join(' y ')})`, 'success');
+      scheduleCloudFlush(250);
+      toast(`⚡ ${addedTotal} registro(s) halados y encolados en la nube (${targetSheets.join(' y ')})`, 'success');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      idbReadGlobalData().then(arr => {
-        if (arr && arr.length) {
-          state.globalData = arr;
-          rebuildGlobalDataIndexes();
-          renderGlobalDataTable();
-        }
-      });
-      setTimeout(refreshCategoryPickerOptions, 450);
+      setTimeout(() => {
+        refreshCategoryPickerOptions();
+        renderGlobalDataTable();
+      }, 450);
     });
 
   </script>
