@@ -591,7 +591,8 @@
       font-size: 10.5px;
       font-weight: 600;
     }
-/* KPI GRID */
+
+    /* KPI GRID */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -842,7 +843,6 @@
       resize: vertical;
       line-height: 1.55;
     }
-
 
     /* MONITOR EN VIVO DE CONTADORES, DESCONEXIONES Y DURACIÓN ESTIMADA */
     .live-mon-grid {
@@ -1100,9 +1100,7 @@
       font-weight: 700;
     }
 
-    /* =========================================================================
-       SESIÓN FIJADA POR CONTADOR + MODO COORDINADOR OCULTO TRAS CLAVE MAESTRA
-       ========================================================================= */
+    /* SESIÓN FIJADA POR CONTADOR + MODO COORDINADOR OCULTO TRAS CLAVE MAESTRA */
     body.role-counter .coord-only {
       display: none !important;
     }
@@ -1333,7 +1331,8 @@
     .voice-status-line.show {
       display: block;
     }
-    /* ===== PANEL DE EXACTITUD Y BARRAS DE PROGRESO EN CONSOLIDADO TOTAL (C3) ===== */
+
+    /* PANEL DE EXACTITUD Y BARRAS DE PROGRESO EN CONSOLIDADO TOTAL (C3) */
     .c3-acc-panel {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -1651,7 +1650,7 @@
       </button>
 
       <button class="btn btn-sm coord-only" onclick="exportBackupJSON()" title="Descargar respaldo JSON">💾</button>
-      <button class="btn btn-primary btn-sm coord-only" onclick="exportExcelCommaCSV()" title="Exportar CSV delimitado por coma (, ) compatible con Excel (UTF-8 BOM)">📄 CSV Excel (,)</button>
+      <button class="btn btn-primary btn-sm coord-only" onclick="exportExcelCommaCSV()" title="Exportar CSV delimitado por coma (,) compatible con Excel (UTF-8 BOM)">📄 CSV Excel (,)</button>
       <button class="btn btn-success btn-sm coord-only" onclick="exportFullExcel()" title="Exportar libro Excel consolidado de los 4 grupos">📊 Excel</button>
       <button class="btn btn-sm" onclick="toggleDarkMode()" title="Cambiar tema claro/oscuro">🌓</button>
       <button class="btn btn-danger btn-sm coord-only" onclick="resetAllClean()" title="Vaciar todo">🧹</button>
@@ -2333,7 +2332,7 @@
       </div>
     </section>
 
-    <!-- PESTAÑA DEDICADA OPCIONAL: CONTADORES EN VIVO -->
+    <!-- PESTAÑA DEDICADA: CONTADORES EN VIVO -->
     <section id="tab-contadores-vivo" class="tab-panel">
       <div class="card">
         <div class="card-header">
@@ -2627,6 +2626,7 @@
   <script>
     /* =========================================================================
        ESTADO GLOBAL: 4 GRUPOS INDEPENDIENTES + DOBLE CONTEO + COLA ANTI-DUPLICADOS
+       Versión Auditada y Corregida
        ========================================================================= */
     const STORAGE_KEY = 'stellar_inv_sandiego_4g_state_v1';
     const QUEUE_STORAGE_KEY = 'stellar_inv_sandiego_4g_queue_v1';
@@ -2658,22 +2658,27 @@
       sweepName: 'SAN DIEGO',
       userName: 'Analista de Inventario',
       globalPhase: 'libre', // 'almacen' | 'bodega' | 'piso_venta' | 'libre'
-      activeGroup: 1,       // 1..4
-      activeConteo: 1,      // 1..2
+      activeGroup: 1, // 1..4
+      activeConteo: 1, // 1..2
       scanAutoPlusOne: false,
       soundEnabled: true,
       dark: false,
       deviceUiMode: 'phone',
-      data: [],             // DATA DE TIENDA SAN DIEGO (~9,500 SKUs) — Búsqueda PRINCIPAL
-      globalData: [],       // DATA MAESTRA GLOBAL (Pilar del buscador global) — Búsqueda SECUNDARIA
+      data: [], // DATA DE TIENDA SAN DIEGO (~9,500 SKUs) — Búsqueda PRINCIPAL
+      globalData: [], // DATA MAESTRA GLOBAL — Búsqueda SECUNDARIA
       groupCategoryFilters: { 1: { dept: '', group: '', subgroup: '' }, 2: { dept: '', group: '', subgroup: '' }, 3: { dept: '', group: '', subgroup: '' }, 4: { dept: '', group: '', subgroup: '' } },
       sheets: createEmptySheetsMap(), // { G1_Conteo_1: [...], ... }
-      conteo3: {},          // { [stellar]: { almacen: null|num, bodega: null|num, piso: null|num, merma: null|num } }
+      conteo3: {}, // { [stellar]: { almacen: null|num, bodega: null|num, piso: null|num, merma: null|num } }
       bitacora: []
     };
 
     function round4(n) {
       return Math.round((Number(n) || 0) * 10000) / 10000;
+    }
+
+    function isValidStellarCode(val) {
+      const s = padStellar6(val);
+      return Boolean(s && !s.toUpperCase().startsWith('PROV'));
     }
 
     function focusScannerInput(selectText = false) {
@@ -2735,8 +2740,8 @@
 
       for (const r of list) {
         if (!r) { changed = true; continue; }
-        const st = padStellar6(r.stellar);
-        if (st && r.stellar !== st) { r.stellar = st; changed = true; }
+        const st = isValidStellarCode(r.stellar) ? padStellar6(r.stellar) : '';
+        if (r.stellar && r.stellar !== st) { r.stellar = st; changed = true; }
         const bc = normCloudBarcode(r.barcode);
         let existingIdx = -1;
         if (st && byStellar.has(st)) {
@@ -2751,7 +2756,7 @@
           target.bodega = round4(numVal(target.bodega) + numVal(r.bodega));
           target.piso = round4(numVal(target.piso) + numVal(r.piso));
           target.merma = round4(numVal(target.merma) + numVal(r.merma));
-          if (!normCode(target.stellar) && st) target.stellar = st;
+          if (!isValidStellarCode(target.stellar) && st) target.stellar = st;
           if ((!target.barcode || target.barcode === '-') && bc) target.barcode = bc;
           if ((!target.product || target.product.startsWith('PROVISIONAL')) && r.product && !r.product.startsWith('PROVISIONAL')) {
             target.product = r.product;
@@ -2989,7 +2994,6 @@
         const now = ctx.currentTime;
 
         if (kind === 'ok') {
-          // Pitido corto agudo de confirmación (SKU registrado en DATA_MAESTRO)
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
@@ -3005,7 +3009,6 @@
           osc.start(now);
           osc.stop(now + 0.14);
         } else {
-          // Tono distinto grave doble (Código provisional no encontrado en DATA_MAESTRO)
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'triangle';
@@ -3111,13 +3114,14 @@
       })).catch(() => null);
     }
 
-    function idbWriteOfflineQueue(queueArr, sessionObj, actionsArr) {
+    function idbWriteOfflineQueue(queueArr, sessionObj, actionsArr, c3Obj) {
       openAppIDB().then((db) => {
         const tx = db.transaction(IDB_QUEUE_STORE, 'readwrite');
         const store = tx.objectStore(IDB_QUEUE_STORE);
         if (Array.isArray(queueArr)) store.put(queueArr, 'events');
         if (sessionObj !== undefined) store.put(sessionObj, 'session');
         if (Array.isArray(actionsArr)) store.put(actionsArr, 'actions');
+        if (c3Obj !== undefined) store.put(c3Obj, 'c3Queue');
       }).catch(() => {});
     }
 
@@ -3182,6 +3186,7 @@
       }
 
       if (!Array.isArray(state.globalData)) state.globalData = [];
+      if (!state.conteo3 || typeof state.conteo3 !== 'object') state.conteo3 = {};
 
       const separatedData = await idbReadDataMaestro();
       if (Array.isArray(separatedData) && separatedData.length > 0) {
@@ -3313,8 +3318,6 @@
 
     /* =========================================================================
        JERARQUÍA VISUAL EN 2 NIVELES: GRUPO X — DEP. GRUPO / SUBGRUPOS (ALIAS)
-       Se genera automáticamente desde las filas reales cargadas en G1–G4
-       sin modificar las pestañas ni las columnas internas de la base de datos.
        ========================================================================= */
     const SUBGROUP_VISUAL_ALIASES = {
       'OLIVA': 'Aceite de Oliva',
@@ -3377,7 +3380,6 @@
         subgroupCounts.set(visualSub, (subgroupCounts.get(visualSub) || 0) + 1);
       }
 
-      // Seleccionar el DEP. GRUPO predominante del grupo
       let topDeptGroup = 'Sin asignar';
       let maxDg = -1;
       for (const [k, v] of deptGroupCounts.entries()) {
@@ -3421,7 +3423,6 @@
     }
 
     function refreshGroupHierarchySelectors() {
-      // 1) Selector inicial de Ingreso de Contador
       const gateSel = document.getElementById('gateCounterGroup');
       if (gateSel) {
         for (let i = 0; i < gateSel.options.length; i++) {
@@ -3434,7 +3435,6 @@
         }
       }
 
-      // 2) Pastillas de Grupo en Toma Física (2 niveles: Línea 1 fija + Línea 2 subgrupos)
       for (let g = 1; g <= 4; g++) {
         const info = getGroupHierarchyInfo(g);
         const nameEl = document.getElementById(`grpName-${g}`);
@@ -3445,7 +3445,6 @@
         if (pillEl) pillEl.title = `${info.line1}\n${info.line2}`;
       }
 
-      // 3) Selectores de Consolidado 4 Grupos y Consolidado Total (C3)
       const consSel = document.getElementById('filterConsGroup');
       if (consSel) {
         for (const opt of consSel.options) {
@@ -3480,12 +3479,8 @@
 
       const c1Pill = document.getElementById('cntPill-1');
       const c2Pill = document.getElementById('cntPill-2');
-      if (c1Pill) {
-        c1Pill.classList.toggle('active-c1', c === 1);
-      }
-      if (c2Pill) {
-        c2Pill.classList.toggle('active-c2', c === 2);
-      }
+      if (c1Pill) c1Pill.classList.toggle('active-c1', c === 1);
+      if (c2Pill) c2Pill.classList.toggle('active-c2', c === 2);
 
       const tag = document.getElementById('activeSheetTag');
       if (tag) tag.textContent = `Hoja: ${sheetName}`;
@@ -3621,7 +3616,7 @@
     }
 
     function renderScannerDropdown() {
-      // CAJÓN 1: 1) Exclusivamente en la FICHA activa; 2) Si no está, en Data Maestra (con advertencia)
+      // CAJÓN 1: 1) FICHA activa; 2) DATA_MAESTRO (Tienda San Diego); 3) DATA_GLOBAL (Respaldo)
       const input = document.getElementById('scannerInputMain');
       const drop = document.getElementById('scannerDropMain');
       const rawQ = (input?.value || '').trim();
@@ -3665,11 +3660,11 @@
         return;
       }
 
-      // Segunda búsqueda: DATA_GLOBAL + fallback a DATA_MAESTRO (state.data) si está fuera de la ficha
+      // Segunda búsqueda (orden corregido): PRIMERO DATA_MAESTRO (Tienda San Diego), LUEGO DATA_GLOBAL
       const globalMatches = [];
       const seenCatalogKeys = new Set();
-      const gSrc = Array.isArray(state.globalData) ? state.globalData : [];
       const dSrc = Array.isArray(state.data) ? state.data : [];
+      const gSrc = Array.isArray(state.globalData) ? state.globalData : [];
       const scanCatalogSource = (srcArr, srcTag) => {
         for (let i = 0; i < srcArr.length; i++) {
           const g = srcArr[i];
@@ -3693,8 +3688,8 @@
           if (globalMatches.length >= 40 && gScore > 0) break;
         }
       };
-      scanCatalogSource(gSrc, 'DATA_GLOBAL');
       scanCatalogSource(dSrc, 'DATA_MAESTRO');
+      scanCatalogSource(gSrc, 'DATA_GLOBAL');
 
       if (globalMatches.length > 0) {
         globalMatches.sort((a, b) => a.score - b.score || String(a.item.product || '').localeCompare(String(b.item.product || '')));
@@ -3739,7 +3734,7 @@
     }
 
     /* =========================================================================
-       CAJÓN 2 (INDEPENDIENTE): BUSCADOR EXCLUSIVO DEL BARRIDO ACTUAL (GRUPO + CONTEO)
+       CAJÓN 2 (INDEPENDIENTE): BUSCADOR EXCLUSIVO DEL BARRIDO ACTUAL
        ========================================================================= */
     let sweepDropTimer = null;
 
@@ -4004,7 +3999,6 @@
         const rawCode = normCode(document.getElementById('scannerInputMain')?.value);
         if (!rawCode) return;
 
-        // 1) Coincidencia exacta exclusivamente en la FICHA activa
         const rawPad6 = padStellar6(rawCode);
         const activeList = getActiveSheetList();
         const existingInSheet = activeList.find(r =>
@@ -4017,7 +4011,6 @@
           return;
         }
 
-        // 2) Si escribió texto parcial y hay un elemento resaltado en el dropdown
         if (items.length > 0) {
           const activeIdx = items.findIndex(el => el.classList.contains('active'));
           const chosen = items[activeIdx >= 0 ? activeIdx : 0];
@@ -4027,7 +4020,6 @@
           }
         }
 
-        // 3) No está en la ficha -> validar en DATA_GLOBAL / DATA_MAESTRO o pedir confirmación como Provisional
         processScannerSubmit(rawCode);
       }
     }
@@ -4076,7 +4068,7 @@
         grupo_num: grpNum,
         conteo_num: conteoNum,
         codigo_barra: rowData.barcode || '-',
-        codigo_stellar: padStellar6(rowData.stellar || ''),
+        codigo_stellar: isValidStellarCode(rowData.stellar) ? padStellar6(rowData.stellar) : '',
         producto: rowData.product || '',
         dep: rowData.dept || '',
         grupo: rowData.group || '',
@@ -4139,11 +4131,12 @@
 
       let master = null;
       if (!rowObj) {
-        const globalHit = lookupGlobalMaster(rawCode);
-        const storeHit = !globalHit ? lookupMaster(rawCode) : null;
-        const catalogHit = globalHit || storeHit;
+        // PRIORIDAD CORREGIDA: 1) DATA_MAESTRO (Tienda San Diego), 2) DATA_GLOBAL (Respaldo)
+        const storeHit = lookupMaster(rawCode);
+        const globalHit = !storeHit ? lookupGlobalMaster(rawCode) : null;
+        const catalogHit = storeHit || globalHit;
         if (catalogHit) {
-          const sourceLabel = globalHit ? 'DATA_GLOBAL' : 'DATA_MAESTRO';
+          const sourceLabel = storeHit ? 'DATA_MAESTRO' : 'DATA_GLOBAL';
           const accepted = await promptAddFromGlobalToStoreAsync(catalogHit, sourceLabel, targetLoc);
           if (!accepted) {
             toast(`Cancelado: no se agregó "${catalogHit.product || rawCode}" a ${sheetName}.`, 'info');
@@ -4151,7 +4144,6 @@
             return;
           }
           master = catalogHit;
-          // Recuperar la fila recién insertada en activeList por promptAddFromGlobalToStoreAsync (evita duplicados)
           const stPad = padStellar6(master.stellar);
           const bcNorm = normCode(master.barcode);
           rowObj = activeList.find(r =>
@@ -4182,7 +4174,6 @@
           };
           activeList.unshift(rowObj);
         } else {
-          // Código no está en ficha, DATA_MAESTRO ni DATA_GLOBAL -> advertencia explícita antes de crear Provisional
           const grpNumProv = grpNumActive;
           const activeInfo = getGroupHierarchyInfo(grpNumProv);
           const activeGrpLabel = activeInfo?.deptGroupLabel || `Grupo ${grpNumProv}`;
@@ -4228,14 +4219,13 @@
           };
           rowObj = provObj;
 
-          // Agregar a AMBAS hojas del grupo activo (Conteo 1 y Conteo 2) sin duplicar y encolar sync real
           const siblingSheetsProv = [`G${grpNumProv}_Conteo_1`, `G${grpNumProv}_Conteo_2`];
           let queuedAnyProv = false;
           siblingSheetsProv.forEach(shName => {
             if (!Array.isArray(state.sheets[shName])) state.sheets[shName] = [];
             const sList = state.sheets[shName];
             const existsSib = sList.some(r =>
-              normCode(r.barcode) === rawCode && (!r.stellar || r.estado === 'Provisional')
+              normCode(r.barcode) === rawCode && (!isValidStellarCode(r.stellar) || r.estado === 'Provisional')
             );
             let targetRow = null;
             let isNewRow = false;
@@ -4272,14 +4262,12 @@
         rowObj._localTouchedAt = Date.now();
       }
 
-      // Sonido Web Audio API instantáneo
       playScanBeep(isRegistered ? 'ok' : 'provisional');
 
       if (input) input.value = '';
       activeHighlightedRowId = rowObj.id;
 
       if (state.scanAutoPlusOne) {
-        // Solo si el usuario activó explícitamente "+1 Auto"
         rowObj._awaitingQty = false;
         rowObj._localTouchedAt = Date.now();
         rowObj[targetLoc] = +(numVal(rowObj[targetLoc]) + 1).toFixed(4);
@@ -4290,7 +4278,7 @@
           grupo_num: state.activeGroup,
           conteo_num: state.activeConteo,
           codigo_barra: rowObj.barcode || '-',
-          codigo_stellar: rowObj.stellar || '',
+          codigo_stellar: isValidStellarCode(rowObj.stellar) ? rowObj.stellar : '',
           producto: rowObj.product || '',
           dep: rowObj.dept || '',
           grupo: rowObj.group || '',
@@ -4307,14 +4295,12 @@
         renderActiveSheetTable();
         input?.focus();
       } else {
-        // MODO POR DEFECTO: NO marca nada automáticamente; bloquea la fila contra el refresco de 5s hasta que se ingrese la cantidad
         rowObj._awaitingQty = true;
         rowObj._localTouchedAt = Date.now();
         const groupAccum = +(numVal(rowObj.almacen) + numVal(rowObj.bodega) + numVal(rowObj.piso) + numVal(rowObj.merma)).toFixed(4);
         const locLabel = getLocationDisplayName(targetLoc);
         const currentLocVal = numVal(rowObj[targetLoc]);
 
-        // Si había un filtro activo en la tabla que oculta esta fila, limpiarlo para garantizar visibilidad
         const selDept = document.getElementById('filterDeptActive');
         const txtFilter = document.getElementById('filterTextActive');
         if (selDept && selDept.value && String(rowObj.dept || '').trim() !== selDept.value) {
@@ -4324,7 +4310,6 @@
           txtFilter.value = '';
         }
 
-        // Calcular la página exacta donde está el SKU
         const rowIndex = activeList.findIndex(r => r.id === rowObj.id);
         activePage = rowIndex >= 0 ? (Math.floor(rowIndex / ACTIVE_PAGE_SIZE) + 1) : 1;
 
@@ -4339,13 +4324,9 @@
 
         requestAnimationFrame(() => {
           const trEl = document.getElementById(`arow-${rowObj.id}`);
-          if (trEl) {
-            trEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
+          if (trEl) trEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
           const qtyEl = document.getElementById(`qty-${rowObj.id}-${targetLoc}`);
-          if (qtyEl) {
-            qtyEl.focus();
-          }
+          if (qtyEl) qtyEl.focus();
         });
       }
     }
@@ -4370,7 +4351,6 @@
       const selGroup = document.getElementById('filterGroupActive');
       const q = (document.getElementById('filterTextActive')?.value || '').trim().toLowerCase();
 
-      // Actualizar filtro departamentos de la hoja activa
       if (selDept) {
         const prevD = selDept.value;
         const depts = Array.from(new Set(list.map(r => String(r.dept || '').trim()).filter(Boolean))).sort();
@@ -4381,7 +4361,6 @@
 
       const fDept = selDept?.value || '';
 
-      // Actualizar filtro grupos (filtrado por departamento si hay uno seleccionado)
       if (selGroup) {
         const prevG = selGroup.value;
         const baseForGroups = fDept ? list.filter(r => String(r.dept || '').trim() === fDept) : list;
@@ -4422,7 +4401,7 @@
       tbody.innerHTML = slice.map((r, idx) => {
         const rowNum = start + idx + 1;
         const total = +(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma)).toFixed(4);
-        const isProv = r.estado === 'Provisional' || !normCode(r.stellar);
+        const isProv = r.estado === 'Provisional' || !isValidStellarCode(r.stellar);
         const isActiveRow = activeHighlightedRowId === r.id;
         const trClass = (isProv ? 'row-provisional ' : '') + (isActiveRow ? 'row-scanned-active' : '');
 
@@ -4518,7 +4497,6 @@
       const intPart = unsigned.split(/[.,]/)[0] || '';
       const digitsOnly = s.replace(/\D/g, '');
 
-      // 1) Coincidencia exacta con un código de barras en DATA_MAESTRO o en la hoja actual
       if (isPureDigits && unsigned.length >= 6) {
         const noZero = unsigned.replace(/^0+/, '');
         const inCatalog = dataMapByBarcode.has(unsigned) || (noZero && dataMapByBarcode.has(noZero));
@@ -4531,12 +4509,10 @@
         }
       }
 
-      // 2) Código Stellar o barra con ceros a la izquierda (ej. 000428 o 0759...) sin decimal
       if (isPureDigits && /^0\d{3,}$/.test(unsigned)) {
         return { blocked: true, redirectCode: unsigned, reason: 'leading_zero' };
       }
 
-      // 3) Entero largo de 8+ dígitos (EAN-8, UPC-A, EAN-13, ITF-14 o número pegado a una cantidad)
       if (/^\d{8,}$/.test(intPart)) {
         return {
           blocked: true,
@@ -4545,7 +4521,6 @@
         };
       }
 
-      // 4) Ráfaga rápida de lector HID (< 45ms promedio por tecla con >= 6 dígitos)
       if (
         inputEl &&
         qtyBurstTracker.el === inputEl &&
@@ -4573,14 +4548,12 @@
       const base = row ? numVal(row[locKey]) : 0;
       inputEl.dataset.baseVal = String(base);
       inputEl.dataset.committing = 'false';
-      // Muestra el acumulado actual como marca de agua y vacía la caja para evitar concatenación de dígitos (ej. 81 + 3 = 813)
       inputEl.placeholder = base > 0 ? String(base) : '0';
       inputEl.value = '';
       resetQtyBurstTracker(inputEl);
     }
 
     function onQtyBlur(event, inputEl, rowId, locKey) {
-      // Si el usuario tocó "Listo/✓" en teclado móvil (sin otro control destino), devolver foco al escáner
       const nextEl = event?.relatedTarget || null;
       const clickedAnotherControl = nextEl && (
         nextEl.matches?.('input, select, textarea, button, a') ||
@@ -4612,7 +4585,6 @@
     }
 
     function commitQtyEdit(inputEl, rowId, locKey, returnToScanner) {
-      // Candado anti doble-disparo (Enter + onblur)
       if (inputEl.dataset.committing === 'true') return;
       inputEl.dataset.committing = 'true';
 
@@ -4627,17 +4599,13 @@
       const raw = inputEl.value.trim();
       inputEl.placeholder = '0';
 
-      // Si no escribió nada, conserva el valor acumulado sin modificar ni enviar nada
       if (raw === '') {
         inputEl.value = base === 0 ? '' : String(base);
         resetQtyBurstTracker(null);
-        if (returnToScanner) {
-          focusScannerInput(false);
-        }
+        if (returnToScanner) focusScannerInput(false);
         return;
       }
 
-      // PROTECCIÓN CONTRA CÓDIGO DE BARRAS ESCANEADO ACCIDENTALMENTE EN LA CASILLA DE CONTEO
       const bcCheck = isBarcodeInQty(raw, inputEl);
       resetQtyBurstTracker(null);
       if (bcCheck.blocked) {
@@ -4653,28 +4621,22 @@
           processScannerSubmit(bcCheck.redirectCode);
         } else {
           toast(`🚫 Valor inválido/código de barras bloqueado ("${raw}"). El conteo NO se alteró (sigue en ${fmtNum(base)}).`, 'danger');
-          if (returnToScanner) {
-            focusScannerInput(false);
-          }
+          if (returnToScanner) focusScannerInput(false);
         }
         return;
       }
 
       if (!row) return;
 
-      // Soporta números positivos (ej. "15" o "+15" -> suma) y negativos (ej. "-5" -> resta)
       const cleaned = raw.replace(/,/g, '.');
       const parsedDelta = parseFloat(cleaned);
 
       if (isNaN(parsedDelta) || parsedDelta === 0) {
         inputEl.value = base === 0 ? '' : String(base);
-        if (returnToScanner) {
-          focusScannerInput(false);
-        }
+        if (returnToScanner) focusScannerInput(false);
         return;
       }
 
-      // Aplica suma o resta acumulativa sin bajar de 0
       const nextVal = Math.max(0, +(base + parsedDelta).toFixed(4));
       const effectiveDelta = +(nextVal - base).toFixed(4);
 
@@ -4692,7 +4654,7 @@
           grupo_num: state.activeGroup,
           conteo_num: state.activeConteo,
           codigo_barra: row.barcode || '-',
-          codigo_stellar: row.stellar || '',
+          codigo_stellar: isValidStellarCode(row.stellar) ? row.stellar : '',
           producto: row.product || '',
           dep: row.dept || '',
           grupo: row.group || '',
@@ -4713,9 +4675,7 @@
       }
 
       saveStateNow();
-      if (returnToScanner) {
-        focusScannerInput(true);
-      }
+      if (returnToScanner) focusScannerInput(true);
     }
 
     function onRowStellarEdit(rowId, newValRaw) {
@@ -4724,17 +4684,15 @@
       const row = list.find(r => r.id === rowId);
       if (!row) return;
 
-      const oldSt = padStellar6(row.stellar);
+      const oldSt = isValidStellarCode(row.stellar) ? padStellar6(row.stellar) : '';
       const oldBc = row.barcode;
       const stInput = padStellar6(newValRaw);
       if (!stInput) return;
 
-      // Búsqueda estricta por Codigo_Stellar (nunca por código de barra)
       const master = lookupMasterByStellar(stInput);
       const finalSt = master ? padStellar6(master.stellar) : stInput;
       const targetLoc = document.getElementById('scanTargetLocMain')?.value || 'almacen';
 
-      // Verificar si ya existe otra fila con ese mismo Codigo_Stellar en la hoja actual
       const dupRow = finalSt ? list.find(r => r.id !== rowId && padStellar6(r.stellar) === finalSt) : null;
       if (dupRow) {
         dupRow.almacen = round4(numVal(dupRow.almacen) + numVal(row.almacen));
@@ -4799,6 +4757,21 @@
         return;
       }
 
+      // Si cambió de un Stellar oficial anterior a otro distinto, eliminar el código viejo en nube para evitar fantasmas
+      if (oldSt && oldSt !== finalSt) {
+        removeSkuFromLocalQueue(sheetName, oldSt, '');
+        registerLocalTombstone(sheetName, oldSt, '', Date.now());
+        sendImmediateCloudAction({
+          action: 'delete_row',
+          hoja_conteo: sheetName,
+          codigo_stellar: oldSt,
+          codigo_barra: '-',
+          producto: row.product || '',
+          deleted_at: Date.now(),
+          equipo: `${deviceTag} (${state.userName})`
+        });
+      }
+
       row.stellar = finalSt;
       row._localTouchedAt = Date.now();
       if (master) {
@@ -4821,7 +4794,7 @@
         grupo_num: state.activeGroup,
         conteo_num: state.activeConteo,
         codigo_barra: row.barcode || '-',
-        codigo_stellar: row.stellar || '',
+        codigo_stellar: isValidStellarCode(row.stellar) ? row.stellar : '',
         producto: row.product || '',
         dep: row.dept || '',
         grupo: row.group || '',
@@ -4886,7 +4859,7 @@
       sendImmediateCloudAction({
         action: 'delete_row',
         hoja_conteo: sheetName,
-        codigo_stellar: normCode(row.stellar),
+        codigo_stellar: isValidStellarCode(row.stellar) ? padStellar6(row.stellar) : '',
         codigo_barra: normCloudBarcode(row.barcode) || '-',
         producto: row.product || '',
         deleted_at: Date.now(),
@@ -4898,6 +4871,10 @@
     }
 
     function clearActiveGroupSheet() {
+      if (!sessionState.isCoordinator) {
+        toast('🔒 Vaciar hoja requiere sesión de coordinador.', 'warn');
+        return;
+      }
       const sheetName = getActiveSheetName();
       if (!confirm(`¿Vaciar completamente la hoja ${sheetName} en este equipo y en Google Sheets?`)) return;
       state.sheets[sheetName] = [];
@@ -4917,8 +4894,6 @@
     /* =========================================================================
        MODELO CONSOLIDADO DE LOS 4 GRUPOS + CONSOLIDADO TOTAL (CONTEO 3)
        ========================================================================= */
-    // true  = bloqueo estricto (bloquea .TXT si hay dif. de ubicación o dif. de Total SKU)
-    // false = bloquea .TXT solo si Total C1 ≠ Total C2 (permite cruces de ubicación)
     const STRICT_TXT_BLOCK_BY_LOCATION = true;
 
     function createEmptyGroupMatrixItem() {
@@ -4944,17 +4919,18 @@
           const list = state.sheets[sheetName] || [];
           for (let i = 0; i < list.length; i++) {
             const r = list[i];
-            const st = padStellar6(r.stellar);
+            const st = isValidStellarCode(r.stellar) ? padStellar6(r.stellar) : '';
             const bc = normCloudBarcode(r.barcode);
             const key = st ? `ST:${st}` : (bc ? `BC:${bc}` : '');
             if (!key) continue;
 
             let entry = map.get(key);
             if (!entry) {
-              const master = lookupMasterByStellar(st) || lookupMaster(bc);
+              const master = (st ? lookupMasterByStellar(st) : null) || lookupMaster(bc);
+              const resolvedSt = st || (master && isValidStellarCode(master.stellar) ? padStellar6(master.stellar) : '');
               entry = {
                 key,
-                stellar: st || (master ? padStellar6(master.stellar) : ''),
+                stellar: resolvedSt,
                 barcode: bc || (master?.barcode || '-'),
                 product: r.product || master?.product || '(Provisional sin nombre)',
                 dept: r.dept || master?.dept || '',
@@ -5098,7 +5074,7 @@
         const isCruceUbicacion = !hasTotalDiff && hasAnyDiff;
         const isOkStrict = !hasAnyDiff && !hasTotalDiff;
         const isOkTotalSku = !hasTotalDiff;
-        const isProv = (entry.isProvisional || !entry.stellar);
+        const isProv = (entry.isProvisional || !isValidStellarCode(entry.stellar));
 
         if (hasAnyDiff || diffGroups.length > 0) diffCount++;
         if (isProv) {
@@ -5177,7 +5153,6 @@
       if (gCntEl) gCntEl.textContent = (Array.isArray(state.globalData) ? state.globalData.length : 0).toLocaleString('es-VE');
       document.getElementById('cnt-bit').textContent = state.bitacora.length.toLocaleString('es-VE');
 
-      // Actualizar contadores por grupo G1..G4
       for (let g = 1; g <= 4; g++) {
         const l1 = state.sheets[`G${g}_Conteo_1`] || [];
         const l2 = state.sheets[`G${g}_Conteo_2`] || [];
@@ -5312,7 +5287,7 @@
           return `<td class="num-right mono">${txt}</td>`;
         };
 
-        const actionBtn = (r.hasAnyDiff || r.diffGroups.length > 0) && r.stellar
+        const actionBtn = (r.hasAnyDiff || r.diffGroups.length > 0) && isValidStellarCode(r.stellar)
           ? ` <button class="btn btn-sm" style="padding:2px 6px; font-size:10.5px; margin-left:4px;" onclick="openAuditForSku('${escapeJsAttr(r.stellar)}', ${r.diffGroups[0] || 0})" title="Ver origen y auditar en Consolidado Total">⚖️</button>`
           : '';
 
@@ -5427,7 +5402,7 @@
         const gm = isSingle ? r.gMatrix[gNum] : null;
         if (isSingle && !gm.hasActivity && !gm.hasAnyDiff) continue;
 
-        const isProv = (r.isProvisional || !r.stellar);
+        const isProv = (r.isProvisional || !isValidStellarCode(r.stellar));
         if (isProv) {
           provCount++;
           continue;
@@ -5666,12 +5641,11 @@
     }
 
     function renderConsolidadoTotalC3() {
-      const { rows, diffCount, groupDiffCounts, accuracyStats: acc } = build4GroupConsolidatedModel();
+      const { rows, diffCount, groupDiffCounts } = build4GroupConsolidatedModel();
       const groupScope = document.getElementById('filterC3Group')?.value || 'ALL';
       const mode = document.getElementById('filterC3Mode')?.value || 'DIFF_ONLY';
       const q = (document.getElementById('filterC3Search')?.value || '').trim().toLowerCase();
 
-      // Actualizar barra rápida de diferencias por grupo
       const summaryBar = document.getElementById('c3GroupDiffSummaryBar');
       if (summaryBar) {
         const scopeStatsNow = computeC3ScopeStats(rows, groupScope);
@@ -5694,10 +5668,8 @@
           `<span class="badge badge-purple">🔀 Cruce Ubic.: ${scopeStatsNow.pendientesCruce} pend.</span>`;
       }
 
-      // Renderizar panel de barras de progreso y porcentajes
       renderC3AccuracyPanel(rows, groupScope);
 
-      // Actualizar encabezados según el grupo seleccionado
       const scopeTag = groupScope === 'ALL' ? '' : ` G${groupScope}`;
       const thAlm = document.getElementById('thC3Alm');
       const thBod = document.getElementById('thC3Bod');
@@ -5712,7 +5684,7 @@
       const gNum = isSingleGroup ? Number(groupScope) : 0;
 
       const filtered = rows.filter(r => {
-        if (!r.stellar) return false;
+        if (!isValidStellarCode(r.stellar)) return false;
 
         const targetDiffLocs = isSingleGroup ? r.gMatrix[gNum].diffLocs : r.diffLocs;
         const targetHasDiff = isSingleGroup ? r.gMatrix[gNum].hasAnyDiff : (r.hasAnyDiff || r.diffGroups.length > 0);
@@ -5745,9 +5717,7 @@
       const pagBox = document.getElementById('pag-consolidado-total');
 
       if (filtered.length === 0) {
-        const emptyScopeMsg = isSingleGroup
-          ? `en <strong>Grupo ${gNum}</strong>`
-          : 'en los 4 grupos';
+        const emptyScopeMsg = isSingleGroup ? `en <strong>Grupo ${gNum}</strong>` : 'en los 4 grupos';
         const emptyWord = (mode === 'OK_ONLY' || mode === 'OK_TOTAL' || mode === 'ALL') ? 'registros' : 'diferencias';
         tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--text-muted);">
           ✅ No hay ${emptyWord} ${emptyScopeMsg} con el filtro seleccionado.
@@ -5798,16 +5768,16 @@
               ${originBadges}
             </td>
             <td class="num-right mono">${cellPair('almacen')}</td>
-            <td><input class="cell-input cell-num" style="${inputStyle('almacen')}" type="number" step="any" value="${c3.almacen ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('almacen')}" type="number" min="0" step="any" value="${c3.almacen ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'almacen', this.value)" /></td>
             <td class="num-right mono">${cellPair('bodega')}</td>
-            <td><input class="cell-input cell-num" style="${inputStyle('bodega')}" type="number" step="any" value="${c3.bodega ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('bodega')}" type="number" min="0" step="any" value="${c3.bodega ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'bodega', this.value)" /></td>
             <td class="num-right mono">${cellPair('piso')}</td>
-            <td><input class="cell-input cell-num" style="${inputStyle('piso')}" type="number" step="any" value="${c3.piso ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('piso')}" type="number" min="0" step="any" value="${c3.piso ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'piso', this.value)" /></td>
             <td class="num-right mono">${cellPair('merma')}</td>
-            <td><input class="cell-input cell-num" style="${inputStyle('merma')}" type="number" step="any" value="${c3.merma ?? ''}" placeholder="—"
+            <td><input class="cell-input cell-num" style="${inputStyle('merma')}" type="number" min="0" step="any" value="${c3.merma ?? ''}" placeholder="—"
               onchange="saveConteo3Field('${escapeJsAttr(r.stellar)}', '${escapeJsAttr(r.barcode)}', '${escapeJsAttr(r.product)}', 'merma', this.value)" /></td>
             <td class="num-right" style="white-space:nowrap;">
               ${totalDefHtml}
@@ -5831,27 +5801,37 @@
     }
 
     const pendingConteo3Saves = new Map();
-    let persistentC3Queue = new Map(); // stellar -> payload de Consolidado Total pendiente por confirmar
+    let persistentC3Queue = new Map();
 
-    function loadC3QueueFromLocalStorage() {
+    async function loadC3QueueFromLocalStorage() {
+      const merged = new Map();
       try {
         const raw = localStorage.getItem(C3_QUEUE_STORAGE_KEY);
         if (raw) {
           const obj = JSON.parse(raw);
           if (obj && typeof obj === 'object') {
-            persistentC3Queue = new Map(Object.entries(obj));
+            for (const [k, v] of Object.entries(obj)) merged.set(padStellar6(k), v);
           }
         }
-      } catch (e) {
-        persistentC3Queue = new Map();
-      }
+      } catch (e) {}
+      try {
+        const fromIdb = await idbReadOfflineKey('c3Queue');
+        if (fromIdb && typeof fromIdb === 'object') {
+          for (const [k, v] of Object.entries(fromIdb)) {
+            const nk = padStellar6(k);
+            if (!merged.has(nk)) merged.set(nk, v);
+          }
+        }
+      } catch (e) {}
+      persistentC3Queue = merged;
     }
 
     function saveC3QueueToLocalStorage() {
+      const plain = Object.fromEntries(persistentC3Queue.entries());
       try {
-        const plain = Object.fromEntries(persistentC3Queue.entries());
         localStorage.setItem(C3_QUEUE_STORAGE_KEY, JSON.stringify(plain));
       } catch (e) {}
+      idbWriteOfflineQueue(undefined, undefined, undefined, plain);
     }
 
     async function flushPendingConteo3Queue(notifyOnSuccess = false) {
@@ -5894,7 +5874,7 @@
 
     async function saveConteo3Field(stellar, barcode, product, locKey, rawVal) {
       const st = padStellar6(stellar);
-      if (!st) return;
+      if (!isValidStellarCode(st)) return;
       if (!state.conteo3[st]) {
         state.conteo3[st] = { almacen: null, bodega: null, piso: null, merma: null };
       }
@@ -5908,7 +5888,12 @@
           return;
         }
       }
-      state.conteo3[st][locKey] = trimmed === '' ? null : numVal(trimmed);
+      let parsedC3 = trimmed === '' ? null : numVal(trimmed);
+      if (parsedC3 !== null && parsedC3 < 0) {
+        toast('⚠️ No se permiten cantidades negativas en Conteo 3. Se ajustó a 0.', 'warn');
+        parsedC3 = 0;
+      }
+      state.conteo3[st][locKey] = parsedC3 === null ? null : round4(parsedC3);
 
       const c3Obj = state.conteo3[st];
       const allEmpty = c3Obj.almacen === null && c3Obj.bodega === null && c3Obj.piso === null && c3Obj.merma === null;
@@ -5943,7 +5928,7 @@
 
     async function clearConteo3Row(stellar, barcode, product) {
       const st = padStellar6(stellar);
-      if (!st) return;
+      if (!isValidStellarCode(st)) return;
       delete state.conteo3[st];
       const payload = {
         action: 'delete_conteo3',
@@ -5971,7 +5956,8 @@
     function formatQtyForStellar(qtyNum, decFormat) {
       if (decFormat === 'INT') return String(Math.round(qtyNum));
       if (decFormat === 'FIXED2') return qtyNum.toFixed(2);
-      return Number.isInteger(qtyNum) ? String(qtyNum) : qtyNum.toFixed(2);
+      const r = round4(qtyNum);
+      return (Math.abs(r - Math.round(r)) < 0.00001) ? String(Math.round(r)) : String(r);
     }
 
     function getPendingProvisionalsForScope(scope) {
@@ -5984,8 +5970,8 @@
           const sheetName = `G${g}_Conteo_${c}`;
           const list = state.sheets[sheetName] || [];
           for (const r of list) {
-            const st = normCode(r.stellar);
-            if (st && r.estado !== 'Provisional') continue;
+            const hasValidSt = isValidStellarCode(r.stellar);
+            if (hasValidSt && r.estado !== 'Provisional') continue;
             const qty = round4(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma));
             if (qty <= 0) continue;
 
@@ -6016,10 +6002,10 @@
 
     function getPendingDiffRowsForScope(rows, scope) {
       if (scope === 'ALL') {
-        return rows.filter(r => STRICT_TXT_BLOCK_BY_LOCATION ? r.hasAnyRevisar : (r.hasAnyRevisar && r.hasTotalDiff));
+        return rows.filter(r => !r.isProvisional && (STRICT_TXT_BLOCK_BY_LOCATION ? r.hasAnyRevisar : (r.hasAnyRevisar && r.hasTotalDiff)));
       }
       const gNum = Number(scope) || 1;
-      return rows.filter(r => r.gMatrix[gNum]?.hasAnyDiff && r.hasAnyRevisar && (STRICT_TXT_BLOCK_BY_LOCATION || r.gMatrix[gNum]?.hasTotalDiff));
+      return rows.filter(r => !r.isProvisional && r.gMatrix[gNum]?.hasAnyDiff && r.hasAnyRevisar && (STRICT_TXT_BLOCK_BY_LOCATION || r.gMatrix[gNum]?.hasTotalDiff));
     }
 
     function getCargaStellarLines() {
@@ -6035,7 +6021,6 @@
       const faltaCount = pendingDiffRows.length;
       const provisionalRows = getPendingProvisionalsForScope(scope);
 
-      // Toma ÚNICAMENTE los SKUs del Consolidado Total (o ronda elegida), nunca rellena con DATA_MAESTRO
       const qtyByCode = new Map();
       const prodByCode = new Map();
 
@@ -6045,16 +6030,16 @@
         const sheetName = `G${gNum}_Conteo_${cNum}`;
         const list = state.sheets[sheetName] || [];
         for (const r of list) {
+          if (!isValidStellarCode(r.stellar) || r.estado === 'Provisional') continue;
           const code6 = padStellar6(r.stellar);
-          if (!code6) continue;
           const rowTot = round4(numVal(r.almacen) + numVal(r.bodega) + numVal(r.piso) + numVal(r.merma));
           qtyByCode.set(code6, round4((qtyByCode.get(code6) || 0) + rowTot));
           prodByCode.set(code6, r.product || prodByCode.get(code6) || '');
         }
       } else {
         for (const r of rows) {
+          if (!isValidStellarCode(r.stellar) || r.isProvisional) continue;
           const code6 = padStellar6(r.stellar);
-          if (!code6) continue;
 
           let qtyToUse = null;
           if (scope === 'ALL') {
@@ -6115,7 +6100,7 @@
 
       const { validRows, faltaCount, provisionalRows } = getCargaStellarLines();
       const rawDelim = document.getElementById('txtDelimiter')?.value || ';';
-      const delim = rawDelim === '\\t' ? '\t' : rawDelim;
+      const delim = (rawDelim === '\\t' || rawDelim === '\t') ? '\t' : rawDelim;
       const includeHeader = document.getElementById('txtIncludeHeader')?.value === 'YES';
 
       const dlBtn = document.getElementById('btnDownloadCargaTxt');
@@ -6260,7 +6245,6 @@
         return;
       }
       const fileName = normalizeStellarCsvFilename(document.getElementById('txtFileName').value);
-      // Garantiza saltos de línea Windows CRLF (\r\n) porque <textarea> normaliza a LF (\n)
       const crlfContent = content.replace(/\r?\n/g, '\r\n');
       const finalContent = crlfContent.endsWith('\r\n') ? crlfContent : (crlfContent + '\r\n');
       downloadTextFile(finalContent, fileName, 'text/csv;charset=utf-8');
@@ -6326,7 +6310,7 @@
       const pendingDiffRows = isDefinitiveScope ? getPendingDiffRowsForScope(rows, scope) : [];
       if (pendingDiffRows.length > 0) {
         playScanBeep('provisional');
-        toast(`⛔ Descarga bloqueada: falta revisar ${pendingDiffRows.length} SKU(s) con diferencia en Consolidado Total.`, 'error');
+        toast(`⛔ Descarga bloqueada: falta revisar ${pendingDiffRows.length} SKU(s) con diferencia en Consolidado Total.`, 'danger');
         openDiffWarningModal(pendingDiffRows);
         return;
       }
@@ -6341,9 +6325,8 @@
     }
 
     /* =========================================================================
-       COLA ANTI-DUPLICADOS EN LOCALSTORAGE (ID_Evento + ackIds)
+       COLA ANTI-DUPLICADOS EN LOCALSTORAGE + INDEXEDDB (ID_Evento + ackIds)
        ========================================================================= */
-    // URL /exec de Google Apps Script integrada directamente (sin archivos adicionales ni envíos de URL)
     const DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbz8jLvVRAiTmO2JeV_ZjeBT9ip6rgXJFN1nxJJmGMJQJpN9vg8oBHqLM61STiYWHQBQYg/exec";
     const CLOUD_POLL_MS = 5000;
     const CLOUD_FLUSH_MS = 1200;
@@ -6353,7 +6336,6 @@
       return Boolean(u && u.includes('/exec'));
     }
 
-    // Garantiza conexión automática inmediata para todos los dispositivos en Sede San Diego
     (function ensureDefaultCloudConnection() {
       try {
         const appliedRef = localStorage.getItem('stellar_sandiego_cloud_default_url_ref') || '';
@@ -6375,8 +6357,8 @@
     let deviceTag = localStorage.getItem('stellar_sandiego_device_tag') || (window.innerWidth <= 768 ? 'SanDiego-Tel-' : 'SanDiego-PC-') + Math.random().toString(36).slice(2, 5).toUpperCase();
     localStorage.setItem('stellar_sandiego_device_tag', deviceTag);
 
-    let persistentEventQueue = [];  // Guardado en localStorage + IDB; solo se purga con ackIds del servidor
-    let persistentActionQueue = []; // Cola offline para delete_row, clear_conteo y acciones administrativas
+    let persistentEventQueue = [];
+    let persistentActionQueue = [];
     let isFlushingActions = false;
     let actionFlushTimer = null;
     let localTombstones = new Map();
@@ -6447,7 +6429,7 @@
 
       saveEventQueueToLocalStorage();
       saveActionQueueToLocalStorage();
-      loadC3QueueFromLocalStorage();
+      await loadC3QueueFromLocalStorage();
       updateLocalQueueBadge();
     }
 
@@ -6455,7 +6437,7 @@
       try {
         localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(persistentEventQueue));
       } catch (e) {}
-      idbWriteOfflineQueue(persistentEventQueue, undefined, undefined);
+      idbWriteOfflineQueue(persistentEventQueue, undefined, undefined, undefined);
       updateLocalQueueBadge();
     }
 
@@ -6463,7 +6445,7 @@
       try {
         localStorage.setItem(ACTION_QUEUE_STORAGE_KEY, JSON.stringify(persistentActionQueue));
       } catch (e) {}
-      idbWriteOfflineQueue(undefined, undefined, persistentActionQueue);
+      idbWriteOfflineQueue(undefined, undefined, persistentActionQueue, undefined);
       updateLocalQueueBadge();
     }
 
@@ -6483,6 +6465,10 @@
     }
 
     function clearStuckLocalQueue() {
+      if (!sessionState.isCoordinator) {
+        toast('🔒 Limpiar la cola local requiere sesión de coordinador.', 'warn');
+        return;
+      }
       const count = getTotalPendingSyncCount();
       if (count === 0) {
         toast('La cola local ya está limpia (0 pendientes).', 'info');
@@ -6516,7 +6502,7 @@
         grupo_num: targetGroup,
         conteo_num: targetConteo,
         codigo_barra: evData.codigo_barra || '-',
-        codigo_stellar: padStellar6(evData.codigo_stellar || ''),
+        codigo_stellar: isValidStellarCode(evData.codigo_stellar) ? padStellar6(evData.codigo_stellar) : '',
         producto: evData.producto || '',
         dep: evData.dep || '',
         grupo: evData.grupo || '',
@@ -6538,7 +6524,7 @@
     }
 
     function removeSkuFromLocalQueue(sheetName, stellar, barcode) {
-      const st = padStellar6(stellar);
+      const st = isValidStellarCode(stellar) ? padStellar6(stellar) : '';
       const bc = normCloudBarcode(barcode);
       persistentEventQueue = persistentEventQueue.filter(ev => {
         if (ev.hoja_conteo !== sheetName) return true;
@@ -6556,17 +6542,22 @@
 
     function computePendingLocalDeltasMap() {
       const map = new Map();
+      const setKeys = new Set();
       for (const ev of persistentEventQueue) {
-        if (ev.modo !== 'add') continue;
-        const st = padStellar6(ev.codigo_stellar);
+        const st = isValidStellarCode(ev.codigo_stellar) ? padStellar6(ev.codigo_stellar) : '';
         const bc = normCloudBarcode(ev.codigo_barra);
         const skuKey = st ? `ST:${st}` : (bc ? `BC:${bc}` : '');
         if (!skuKey) continue;
+        if (ev.modo === 'set') {
+          setKeys.add(`${ev.hoja_conteo}|${skuKey}`);
+          continue;
+        }
+        if (ev.modo !== 'add') continue;
         const frontLoc = ev.ubicacion === 'piso_venta' ? 'piso' : ev.ubicacion;
         const fullKey = `${ev.hoja_conteo}|${skuKey}|${frontLoc}`;
         map.set(fullKey, +((map.get(fullKey) || 0) + (Number(ev.cantidad) || 0)).toFixed(4));
       }
-      return map;
+      return { deltas: map, setKeys };
     }
 
     function locFrontendToCloud(locKey) {
@@ -6586,7 +6577,7 @@
         localTombstones.set(`${sheetName}|ALL`, ts);
         return;
       }
-      if (st) localTombstones.set(`${sheetName}|ST:${padStellar6(st)}`, ts);
+      if (st && isValidStellarCode(st)) localTombstones.set(`${sheetName}|ST:${padStellar6(st)}`, ts);
       if (bc) localTombstones.set(`${sheetName}|BC:${bc}`, ts);
     }
 
@@ -6595,7 +6586,7 @@
       const floorTs = Number(minCreatedAt) || 0;
       const allTs = localTombstones.get(`${sheetName}|ALL`) || 0;
       if (allTs && allTs > floorTs && (now - allTs) < 40000) return true;
-      const st = padStellar6(stellar);
+      const st = isValidStellarCode(stellar) ? padStellar6(stellar) : '';
       const bc = normCloudBarcode(barcode);
       const stTs = st ? (localTombstones.get(`${sheetName}|ST:${st}`) || 0) : 0;
       if (stTs && stTs > floorTs && (now - stTs) < 40000) return true;
@@ -6827,7 +6818,8 @@
             let c3Changed = false;
 
             for (const c3 of data.conteo3_items) {
-              const st = normCode(c3.codigo_stellar);
+              // Normalización a 6 dígitos para coincidir siempre con state.conteo3
+              const st = isValidStellarCode(c3.codigo_stellar) ? padStellar6(c3.codigo_stellar) : '';
               if (!st) continue;
               remoteC3Keys.add(st);
               if (persistentC3Queue.has(st)) continue;
@@ -6847,8 +6839,9 @@
             }
 
             for (const localSt of Object.keys(state.conteo3)) {
-              if (!remoteC3Keys.has(localSt) && !persistentC3Queue.has(localSt)) {
-                const lockTs = pendingConteo3Saves.get(localSt) || 0;
+              const normLocalSt = padStellar6(localSt);
+              if (!remoteC3Keys.has(normLocalSt) && !persistentC3Queue.has(normLocalSt)) {
+                const lockTs = pendingConteo3Saves.get(normLocalSt) || 0;
                 if (!lockTs || (nowMs - lockTs) >= 10000) {
                   delete state.conteo3[localSt];
                   c3Changed = true;
@@ -6883,8 +6876,8 @@
           const remoteGlobalSig = String(data.global_data_sig || '');
           if (remoteGlobalCount > 0 && !isSyncingGlobalDataCloud && (remoteGlobalSig !== localGlobalDataSig || state.globalData.length === 0)) {
             if (typeof pullGlobalDataFromCloud === 'function') pullGlobalDataFromCloud(false);
-          } else if (remoteGlobalCount === 0 && localGlobalDataSig && remoteGlobalDataSig !== localGlobalDataSig) {
-            localGlobalDataSig = remoteGlobalDataSig;
+          } else if (remoteGlobalCount === 0 && localGlobalDataSig && remoteGlobalSig !== localGlobalDataSig) {
+            localGlobalDataSig = remoteGlobalSig;
             localStorage.setItem('stellar_sandiego_global_data_sig', localGlobalDataSig);
           }
 
@@ -6905,7 +6898,7 @@
     }
 
     function mergeRemoteItemsIntoAllGroups(remoteItems, isolatedSheet = '') {
-      const pendingDeltas = computePendingLocalDeltasMap();
+      const { deltas: pendingDeltas, setKeys: pendingSetKeys } = computePendingLocalDeltasMap();
       const activeEl = document.activeElement;
       const isEditingCell = Boolean(activeEl && activeEl.classList && activeEl.classList.contains('cell-input'));
       const editingTr = activeEl ? activeEl.closest('tr[id^="arow-"]') : null;
@@ -6926,7 +6919,7 @@
         const remoteKeys = new Set();
 
         for (const rItem of remoteList) {
-          const st = padStellar6(rItem.codigo_stellar);
+          const st = isValidStellarCode(rItem.codigo_stellar) ? padStellar6(rItem.codigo_stellar) : '';
           const bc = normCloudBarcode(rItem.codigo_barra);
           const skuKey = st ? `ST:${st}` : (bc ? `BC:${bc}` : '');
           if (!skuKey) continue;
@@ -6935,18 +6928,17 @@
           let localRow = localList.find(x => st && padStellar6(x.stellar) === st);
           if (!localRow && bc) {
             localRow = localList.find(x => {
-              const lSt = padStellar6(x.stellar);
-              const lIsProv = !lSt || lSt.startsWith('PROV');
-              const rIsProv = !st || st.startsWith('PROV');
+              const lIsProv = !isValidStellarCode(x.stellar);
+              const rIsProv = !st;
               return normCloudBarcode(x.barcode) === bc && (rIsProv || lIsProv);
             });
           }
 
           if (!localRow) {
-            const master = lookupMasterByStellar(st) || lookupMaster(bc);
+            const master = (st ? lookupMasterByStellar(st) : null) || lookupMaster(bc);
             localRow = {
               id: uid(),
-              stellar: st || (master ? padStellar6(master.stellar) : ''),
+              stellar: st || (master && isValidStellarCode(master.stellar) ? padStellar6(master.stellar) : ''),
               barcode: bc || (master?.barcode || '-'),
               product: rItem.producto || master?.product || '(Sincronizado)',
               dept: rItem.dep || master?.dept || '',
@@ -6960,7 +6952,11 @@
             };
             localList.unshift(localRow);
           } else {
-            if (st && !normCode(localRow.stellar)) localRow.stellar = st;
+            if (pendingSetKeys.has(`${sName}|${skuKey}`)) {
+              // Conservar edición local pendiente (modo='set') hasta recibir ACK del servidor
+              continue;
+            }
+            if (st && !isValidStellarCode(localRow.stellar)) localRow.stellar = st;
             if (bc && (!localRow.barcode || localRow.barcode === '-')) localRow.barcode = bc;
             if (rItem.producto && (!localRow.product || localRow.product.startsWith('PROVISIONAL'))) {
               localRow.product = rItem.producto;
@@ -6971,7 +6967,6 @@
             if (rItem.estado) localRow.estado = rItem.estado;
           }
 
-          // No sobrescribir la fila mientras el usuario escribe su cantidad en ella
           if (localRow.id === editingRowId || localRow._awaitingQty === true) {
             continue;
           }
@@ -6987,7 +6982,6 @@
           }
         }
 
-        // Aplicar borrados sincronizados (tombstones) y conservar filas activas o pendientes en cola local
         state.sheets[sName] = localList.filter(r => {
           if (isBlockedByTombstone(sName, r.stellar, r.barcode, r._localTouchedAt || 0)) return false;
           if (!hasInitialCloudSync) return true;
@@ -6996,7 +6990,7 @@
           if (r.id === editingRowId) return true;
           if (r._localTouchedAt && (Date.now() - r._localTouchedAt) < 120000) return true;
 
-          const st = padStellar6(r.stellar);
+          const st = isValidStellarCode(r.stellar) ? padStellar6(r.stellar) : '';
           const bc = normCloudBarcode(r.barcode);
           if (!st && !bc) return true;
           const skuKey = st ? `ST:${st}` : `BC:${bc}`;
@@ -7030,6 +7024,10 @@
         toast('La base DATA local está vacía.', 'warn');
         return;
       }
+      if (!sessionState.isCoordinator || !sessionMasterKey) {
+        toast('🔐 Subir DATA_MAESTRO requiere sesión de coordinador activa.', 'warn');
+        return;
+      }
 
       isSyncingDataCloud = true;
       const CHUNK_SIZE = 1500;
@@ -7059,11 +7057,15 @@
           });
           const res = await resp.json();
           if (!res || !res.ok) throw new Error(res?.error || 'Error subiendo DATA_MAESTRO');
-          if (isLast && res.data_version) {
-            const firstSt = state.data[0]?.stellar || '';
-            const lastSt = state.data[total - 1]?.stellar || '';
-            localDataSig = `${res.data_version}_${res.data_count}_${firstSt}|${lastSt}`;
-            localStorage.setItem('stellar_sandiego_data_sig', localDataSig);
+          if (isLast) {
+            if (res.data_sig) {
+              localDataSig = String(res.data_sig);
+            } else if (res.data_version) {
+              const firstSt = state.data[0]?.stellar || '';
+              const lastSt = state.data[total - 1]?.stellar || '';
+              localDataSig = `${res.data_version}_${res.data_count}_${firstSt}|${lastSt}`;
+            }
+            if (localDataSig) localStorage.setItem('stellar_sandiego_data_sig', localDataSig);
           }
         }
         setCloudPill('ok', `DATA_MAESTRO OK (${total.toLocaleString('es-VE')})`);
@@ -7269,7 +7271,6 @@
       }
 
       if (locSel) {
-        // Selector de ubicación siempre habilitado para todos los grupos (G1..G4)
         locSel.disabled = false;
         locSel.style.opacity = '1';
         locSel.title = 'Ubicación habilitada: selecciona Almacén, Bodega, Piso de Venta o Merma';
@@ -7285,9 +7286,7 @@
       }
 
       state.globalPhase = phase;
-      if (persistLocal) {
-        saveStateNow();
-      }
+      if (persistLocal) saveStateNow();
     }
 
     async function onGlobalPhaseChange() {
@@ -7453,7 +7452,7 @@
         return;
       }
 
-      const idx = state.data.findIndex(x => normCode(x.stellar) === stellar);
+      const idx = state.data.findIndex(x => padStellar6(x.stellar) === stellar);
       if (idx >= 0) {
         if (!confirm(`⚠️ El Codigo_Stellar "${stellar}" ya existe en DATA_MAESTRO (${state.data[idx].product}). ¿Deseas actualizar sus datos sin duplicarlo?`)) {
           return;
@@ -7472,6 +7471,10 @@
     }
 
     function deleteDataItem(stellar) {
+      if (!sessionState.isCoordinator) {
+        toast('🔒 Eliminar SKUs del maestro requiere sesión de coordinador.', 'warn');
+        return;
+      }
       const targetSt = padStellar6(stellar) || normCode(stellar);
       state.data = state.data.filter(x => (padStellar6(x.stellar) || normCode(x.stellar)) !== targetSt);
       rebuildDataIndexes();
@@ -7484,6 +7487,10 @@
     }
 
     function clearDataOnly() {
+      if (!sessionState.isCoordinator) {
+        toast('🔒 Vaciar DATA_MAESTRO requiere sesión de coordinador.', 'warn');
+        return;
+      }
       if (!confirm('¿Vaciar DATA_MAESTRO local y en Google Sheets?')) return;
       state.data = [];
       localDataSig = '';
@@ -7530,7 +7537,7 @@
       const list = state.sheets[editSkuContext.sheetName] || [];
       const row = list.find(r => r.id === editSkuContext.rowId);
       if (row) {
-        const oldSt = normCode(row.stellar);
+        const oldSt = isValidStellarCode(row.stellar) ? padStellar6(row.stellar) : '';
         const oldBc = row.barcode;
         const dupRow = list.find(r => r.id !== row.id && (padStellar6(r.stellar) || normCode(r.stellar)) === newStellar);
 
@@ -7545,21 +7552,24 @@
           dupRow.group = newGroup;
           dupRow.subgroup = newSubgroup;
           dupRow.estado = 'Sincronizado';
+          dupRow._localTouchedAt = Date.now();
 
           state.sheets[editSkuContext.sheetName] = list.filter(r => r.id !== row.id);
           activeHighlightedRowId = dupRow.id;
 
-          removeSkuFromLocalQueue(editSkuContext.sheetName, oldSt, oldBc);
-          registerLocalTombstone(editSkuContext.sheetName, oldSt, oldBc, Date.now());
-          sendImmediateCloudAction({
-            action: 'delete_row',
-            hoja_conteo: editSkuContext.sheetName,
-            codigo_stellar: oldSt,
-            codigo_barra: normCloudBarcode(oldBc) || '-',
-            producto: row.product || '',
-            deleted_at: Date.now(),
-            equipo: `${deviceTag} (${state.userName})`
-          });
+          if (oldSt || normCloudBarcode(oldBc)) {
+            removeSkuFromLocalQueue(editSkuContext.sheetName, oldSt, oldBc);
+            registerLocalTombstone(editSkuContext.sheetName, oldSt, oldBc, Date.now());
+            sendImmediateCloudAction({
+              action: 'delete_row',
+              hoja_conteo: editSkuContext.sheetName,
+              codigo_stellar: oldSt,
+              codigo_barra: normCloudBarcode(oldBc) || '-',
+              producto: row.product || '',
+              deleted_at: Date.now(),
+              equipo: `${deviceTag} (${state.userName})`
+            });
+          }
 
           enqueueAntiDuplicateEvent({
             hoja_conteo: editSkuContext.sheetName,
@@ -7583,6 +7593,21 @@
             estado: 'Sincronizado'
           });
         } else {
+          // Si cambió de un Stellar oficial anterior a uno nuevo sin duplicado local, borrar el viejo en la nube
+          if (oldSt && oldSt !== newStellar) {
+            removeSkuFromLocalQueue(editSkuContext.sheetName, oldSt, '');
+            registerLocalTombstone(editSkuContext.sheetName, oldSt, '', Date.now());
+            sendImmediateCloudAction({
+              action: 'delete_row',
+              hoja_conteo: editSkuContext.sheetName,
+              codigo_stellar: oldSt,
+              codigo_barra: '-',
+              producto: row.product || '',
+              deleted_at: Date.now(),
+              equipo: `${deviceTag} (${state.userName})`
+            });
+          }
+
           row.stellar = newStellar;
           row.barcode = newBarcode;
           row.product = newProduct;
@@ -7590,6 +7615,7 @@
           row.group = newGroup;
           row.subgroup = newSubgroup;
           row.estado = 'Sincronizado';
+          row._localTouchedAt = Date.now();
 
           enqueueAntiDuplicateEvent({
             hoja_conteo: editSkuContext.sheetName,
@@ -7616,12 +7642,13 @@
       }
 
       if (propagate) {
-        const dIdx = state.data.findIndex(x => normCode(x.stellar) === newStellar);
+        const oldPad = isValidStellarCode(editSkuContext.oldStellar) ? padStellar6(editSkuContext.oldStellar) : '';
+        const dIdx = state.data.findIndex(x => padStellar6(x.stellar) === newStellar || (oldPad && padStellar6(x.stellar) === oldPad));
         const dObj = { stellar: newStellar, barcode: newBarcode, product: newProduct, dept: newDept, group: newGroup, subgroup: newSubgroup };
         if (dIdx >= 0) state.data[dIdx] = dObj;
         else state.data.unshift(dObj);
         rebuildDataIndexes();
-        sendImmediateCloudAction({ action: 'upsert_data_item', old_stellar: editSkuContext.oldStellar || newStellar, item: dObj, equipo: deviceTag });
+        sendImmediateCloudAction({ action: 'upsert_data_item', old_stellar: oldPad || newStellar, item: dObj, equipo: deviceTag });
       }
 
       saveStateNow(true);
@@ -7644,6 +7671,8 @@
     }
 
     function parseDelimitedText(text) {
+      // Reutiliza el parser con soporte completo para comillas RFC-4180 (comas/punto y coma dentro de descripciones)
+      if (typeof parseGlobalCsvRows_ === 'function') return parseGlobalCsvRows_(text);
       const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
       if (lines.length === 0) return [];
       const first = lines[0];
@@ -7693,7 +7722,7 @@
 
       if (target === 'DATA') {
         if (mode === 'REPLACE') state.data = [];
-        const existingMap = new Map(state.data.map((d, i) => [normCode(d.stellar), i]));
+        const existingMap = new Map(state.data.map((d, i) => [padStellar6(d.stellar), i]));
         let count = 0;
 
         let idxSt = 0, idxBc = 1, idxPr = 2, idxDp = 3, idxGr = 4, idxSb = 5;
@@ -7715,7 +7744,7 @@
         for (let i = startIdx; i < matrix.length; i++) {
           const r = matrix[i];
           if (!r || r.length < 2) continue;
-          const stellar = normCode(r[idxSt]);
+          const stellar = padStellar6(r[idxSt]);
           const barcode = normCode(r[idxBc]) || '-';
           const product = String(r[idxPr] || '').trim();
           const dept = String(r[idxDp] || '').trim();
@@ -7724,21 +7753,36 @@
           if (!stellar && !product) continue;
 
           const obj = { stellar, barcode, product, dept, group, subgroup };
-          if (existingMap.has(stellar)) state.data[existingMap.get(stellar)] = obj;
+          if (stellar && existingMap.has(stellar)) state.data[existingMap.get(stellar)] = obj;
           else {
-            existingMap.set(stellar, state.data.length);
+            if (stellar) existingMap.set(stellar, state.data.length);
             state.data.push(obj);
           }
           count++;
         }
         rebuildDataIndexes();
+        if (typeof refreshCategoryPickerOptions === 'function') refreshCategoryPickerOptions();
         saveStateNow(true);
         renderDataTable();
         toast(`Se cargaron ${count.toLocaleString('es-VE')} productos en DATA_MAESTRO.`, 'success');
-        if (cloudEnabled && cloudUrl && count > 0) pushFullDataToCloud('REPLACE');
+        if (cloudEnabled && cloudUrl && sessionState.isCoordinator && sessionMasterKey && count > 0) {
+          pushFullDataToCloud('REPLACE');
+        }
       } else {
         const sheetName = getActiveSheetName();
-        if (mode === 'REPLACE') state.sheets[sheetName] = [];
+        if (mode === 'REPLACE') {
+          state.sheets[sheetName] = [];
+          removeSheetFromLocalQueue(sheetName);
+          if (cloudEnabled && cloudUrl && sessionState.isCoordinator && sessionMasterKey) {
+            registerLocalTombstone(sheetName, 'ALL', '', Date.now());
+            sendImmediateCloudAction({
+              action: 'clear_conteo',
+              hoja_conteo: sheetName,
+              cleared_at: Date.now(),
+              equipo: `${deviceTag} (${state.userName})`
+            });
+          }
+        }
         const list = getActiveSheetList();
         let added = 0;
 
@@ -7764,12 +7808,12 @@
           const r = matrix[i];
           if (!r || r.every(c => !String(c || '').trim())) continue;
           const rawBc = idxBc >= 0 && idxBc < r.length ? normCode(r[idxBc]) : '';
-          const rawSt = idxSt >= 0 && idxSt < r.length ? normCode(r[idxSt]) : '';
+          const rawSt = idxSt >= 0 && idxSt < r.length ? padStellar6(r[idxSt]) : '';
           const code = rawSt || rawBc;
           if (!code) continue;
 
           const master = lookupMasterByStellar(rawSt) || lookupMaster(rawBc);
-          const resolvedStellar = master ? normCode(master.stellar) : (rawSt || '');
+          const resolvedStellar = master ? padStellar6(master.stellar) : (rawSt || '');
           const resolvedBarcode = master ? (master.barcode || rawBc || '-') : (rawBc || code);
           const almVal = idxAlm >= 0 && idxAlm < r.length ? numVal(r[idxAlm]) : 0;
           const bodVal = idxBod >= 0 && idxBod < r.length ? numVal(r[idxBod]) : 0;
@@ -7778,9 +7822,8 @@
             : (idxPiso >= 0 && idxPiso < r.length ? numVal(r[idxPiso]) : 0);
           const merVal = idxMer >= 0 && idxMer < r.length ? numVal(r[idxMer]) : 0;
 
-          // Evitar SKU repetido: si ya existe en la hoja actual, actualizar/acumular sobre esa fila
           let rowObj = list.find(x =>
-            (resolvedStellar && normCode(x.stellar) === resolvedStellar) ||
+            (resolvedStellar && isValidStellarCode(resolvedStellar) && padStellar6(x.stellar) === resolvedStellar) ||
             (!resolvedStellar && resolvedBarcode && resolvedBarcode !== '-' && normCloudBarcode(x.barcode) === normCloudBarcode(resolvedBarcode))
           );
 
@@ -7789,6 +7832,7 @@
             rowObj.bodega = round4(numVal(rowObj.bodega) + bodVal);
             rowObj.piso = round4(numVal(rowObj.piso) + pisoVal);
             rowObj.merma = round4(numVal(rowObj.merma) + merVal);
+            rowObj._localTouchedAt = Date.now();
             if (master) {
               rowObj.stellar = resolvedStellar;
               rowObj.barcode = resolvedBarcode;
@@ -7811,7 +7855,8 @@
               bodega: bodVal,
               piso: pisoVal,
               merma: merVal,
-              estado: master ? 'Sincronizado' : 'Provisional'
+              estado: master ? 'Sincronizado' : 'Provisional',
+              _localTouchedAt: Date.now()
             };
             list.push(rowObj);
           }
@@ -7821,7 +7866,7 @@
             grupo_num: state.activeGroup,
             conteo_num: state.activeConteo,
             codigo_barra: rowObj.barcode,
-            codigo_stellar: rowObj.stellar,
+            codigo_stellar: isValidStellarCode(rowObj.stellar) ? rowObj.stellar : '',
             producto: rowObj.product,
             dep: rowObj.dept,
             grupo: rowObj.group,
@@ -7865,13 +7910,13 @@
       if (state.bitacora.length > 1500) state.bitacora.length = 1500;
     }
 
-
     /* =========================================================================
        EXPORTACIÓN CSV DELIMITADO POR COMA (,) COMPATIBLE CON EXCEL (UTF-8 BOM)
        ========================================================================= */
     function csvCommaEscape(val) {
+      if (typeof val === 'number' && Number.isFinite(val)) return String(val);
       let s = String(val ?? '');
-      // Prevenir inyección de fórmulas en Excel si empieza por =, +, -, @, tab o CR
+      // Prevenir inyección de fórmulas en Excel solo en texto (no en números negativos)
       if (/^[=+\-@\t\r]/.test(s)) {
         s = "'" + s;
       }
@@ -7887,35 +7932,15 @@
       const cScope = document.getElementById('txtConteoScope')?.value || 'DEF';
 
       const headers = [
-        'Codigo_Barra',
-        'Codigo_Stellar',
-        'Producto',
-        'Departamento',
-        'Grupo',
-        'Subgrupo',
-        'G1_Conteo_1',
-        'G1_Conteo_2',
-        'G2_Conteo_1',
-        'G2_Conteo_2',
-        'G3_Conteo_1',
-        'G3_Conteo_2',
-        'G4_Conteo_1',
-        'G4_Conteo_2',
-        'Total_Conteo_1',
-        'Total_Conteo_2',
-        'Diferencia_C2_menos_C1',
-        'Almacen_Definitivo',
-        'Bodega_Definitiva',
-        'Piso_Venta_Definitivo',
-        'Merma_Definitiva',
-        'Total_Definitivo',
-        'Exactitud_Ubicacion',
-        'Exactitud_Total_SKU',
-        'Estado_Auditoria'
+        'Codigo_Barra', 'Codigo_Stellar', 'Producto', 'Departamento', 'Grupo', 'Subgrupo',
+        'G1_Conteo_1', 'G1_Conteo_2', 'G2_Conteo_1', 'G2_Conteo_2',
+        'G3_Conteo_1', 'G3_Conteo_2', 'G4_Conteo_1', 'G4_Conteo_2',
+        'Total_Conteo_1', 'Total_Conteo_2', 'Diferencia_C2_menos_C1',
+        'Almacen_Definitivo', 'Bodega_Definitiva', 'Piso_Venta_Definitivo', 'Merma_Definitiva',
+        'Total_Definitivo', 'Exactitud_Ubicacion', 'Exactitud_Total_SKU', 'Estado_Auditoria'
       ];
 
       const lines = [];
-      // Indicar delimitador coma explícitamente para Excel en configuraciones regionales con punto y coma
       lines.push('sep=,');
       lines.push(headers.map(csvCommaEscape).join(','));
 
@@ -7932,8 +7957,8 @@
         const estadoAud = r.isProvisional
           ? 'PROVISIONAL'
           : (r.hasAnyRevisar
-              ? (r.hasTotalDiff ? 'PENDIENTE_DIF_TOTAL' : 'PENDIENTE_CRUCE_UBIC')
-              : 'CONCILIADO');
+            ? (r.hasTotalDiff ? 'PENDIENTE_DIF_TOTAL' : 'PENDIENTE_CRUCE_UBIC')
+            : 'CONCILIADO');
 
         const rowCells = [
           r.barcode || '',
@@ -7972,7 +7997,6 @@
       const scopeTag = scope === 'ALL' ? '4GRUPOS' : `G${scope}`;
       const csvName = `Inventario_${sweepTag}_${scopeTag}_${p.dd}_${p.mm}_${p.yyyy}.csv`;
 
-      // UTF-8 con BOM (\uFEFF) para que Excel abra acentos y caracteres especiales correctamente
       const csvContent = '\uFEFF' + lines.join('\r\n');
       downloadTextFile(csvContent, csvName, 'text/csv;charset=utf-8;');
       addLocalLog(
@@ -8043,7 +8067,6 @@
         return c;
       };
 
-      // 1) Eventos en cola pendiente local (lecturas recientes o sin confirmar)
       for (const ev of persistentEventQueue) {
         const gNum = Number(ev.grupo_num) || Number((ev.hoja_conteo || '').match(/G([1-4])/)?.[1]) || 1;
         const cNum = Number(ev.conteo_num) || Number((ev.hoja_conteo || '').match(/Conteo_([1-2])/)?.[1]) || 1;
@@ -8061,8 +8084,10 @@
         c.pendingQueueCount += 1;
       }
 
-      // 2) Bitácora local (historial de escaneos/operaciones)
+      // Filtrar eventos administrativos que no son conteos físicos (ej. EXPORT_CSV_EXCEL, SYNC_DROP)
+      const NON_COUNT_EVENTS = new Set(['EXPORT_CSV_EXCEL', 'SYNC_DROP']);
       for (const b of (state.bitacora || [])) {
+        if (!b || NON_COUNT_EVENTS.has(b.event)) continue;
         const ts = Number(b.timestamp_ms) || Date.parse(String(b.timestamp || '').replace(' ', 'T')) || 0;
         const sheet = b.sheet || getActiveSheetName();
         const gNum = Number(sheet.match(/G([1-4])/)?.[1]) || state.activeGroup || 1;
@@ -8080,7 +8105,6 @@
         if (skuId) c.uniqueSkus.add(skuId);
       }
 
-      // 3) Sesión activa actual del dispositivo
       if (sessionState && sessionState.active && sessionState.name) {
         const gNum = Number(sessionState.group || state.activeGroup) || 1;
         const cNum = Number(sessionState.conteo || state.activeConteo) || 1;
@@ -8091,7 +8115,6 @@
           c.lastSeenMs = nowMs;
           c.firstSeenMs = nowMs;
         }
-        // Incluir SKUs contados de la hoja del grupo si el contador está en esa hoja
         const sheetRows = state.sheets[sheet] || [];
         let sheetUnits = 0;
         for (const r of sheetRows) {
@@ -8204,8 +8227,6 @@
           elapsedMs = 60000;
         }
 
-        // Estimación de carga objetivo del grupo:
-        // Si hay catálogo cargado, estimamos 1/4 del catálogo como base si aún no se ha superado; si no hay catálogo, proyectamos +35% sobre lo ya avanzado
         const targetSkus = hasCatalog
           ? Math.max(countedSkus, Math.round(catalogTotalSkus / 4))
           : Math.max(countedSkus, Math.ceil(countedSkus * 1.35));
@@ -8361,17 +8382,13 @@
         </tr>`
       ].join('');
 
-      // Sincronizar vista dedicada si el usuario abrió la pestaña Contadores en Vivo
       const mirrorTarget = document.getElementById('tab-live-mirror-mount');
-      const sourceCard = document.getElementById('contadoresEnVivoCard');
-      if (mirrorTarget && sourceCard && document.getElementById('tab-contadores-vivo')?.classList.contains('active')) {
-        if (!mirrorTarget.dataset.syncedOnce) {
-          mirrorTarget.innerHTML = `
-            <div id="live-monitor-kpis-mirror" class="kpi-grid">${kpiBox.innerHTML}</div>
-            <div id="live-counters-cards-mirror" class="live-mon-grid">${cardsBox.innerHTML}</div>
-            <div class="table-wrap"><table><thead><tr><th>Grupo / Alcance</th><th>Contadores Activos</th><th style="text-align:right;">Avance SKUs</th><th style="text-align:right;">Unidades</th><th style="text-align:right;">Ritmo (SKUs/h)</th><th style="text-align:right;">Tiempo Transcurrido</th><th style="text-align:right;">Restante Estimado</th><th style="text-align:right;">Duración Total Est.</th></tr></thead><tbody id="tbody-live-group-estimates-mirror">${tbodyEst.innerHTML}</tbody></table></div>
-          `;
-        }
+      if (mirrorTarget && document.getElementById('tab-contadores-vivo')?.classList.contains('active')) {
+        mirrorTarget.innerHTML = `
+          <div class="kpi-grid">${kpiBox.innerHTML}</div>
+          <div class="live-mon-grid">${cardsBox.innerHTML}</div>
+          <div class="table-wrap"><table><thead><tr><th>Grupo / Alcance</th><th>Contadores Activos</th><th style="text-align:right;">Avance SKUs</th><th style="text-align:right;">Unidades</th><th style="text-align:right;">Ritmo (SKUs/h)</th><th style="text-align:right;">Tiempo Transcurrido</th><th style="text-align:right;">Restante Estimado</th><th style="text-align:right;">Duración Total Est.</th></tr></thead><tbody>${tbodyEst.innerHTML}</tbody></table></div>
+        `;
       }
     }
 
@@ -8462,7 +8479,7 @@
 
       const c3Aoa = [
         ['Codigo_Stellar', 'Codigo_Barra', 'Producto', 'Almacen', 'Bodega', 'Piso_Venta', 'Merma', 'Total'],
-        ...rows.filter(r => r.stellar && state.conteo3[r.stellar]).map(r => {
+        ...rows.filter(r => isValidStellarCode(r.stellar) && state.conteo3[r.stellar]).map(r => {
           const c3 = state.conteo3[r.stellar] || {};
           const totC3 = round4((Number(c3.almacen) || 0) + (Number(c3.bodega) || 0) + (Number(c3.piso) || 0) + (Number(c3.merma) || 0));
           return [r.stellar, r.barcode, r.product, c3.almacen ?? '', c3.bodega ?? '', c3.piso ?? '', c3.merma ?? '', totC3];
@@ -8497,17 +8514,26 @@
 
     function exportBackupJSON() {
       saveStateNow(true);
-      downloadTextFile(JSON.stringify({ state, persistentEventQueue }, null, 2), 'Respaldo_SanDiego_4Grupos.json', 'application/json');
+      downloadTextFile(JSON.stringify({ state, persistentEventQueue, persistentC3Queue: Object.fromEntries(persistentC3Queue.entries()) }, null, 2), 'Respaldo_SanDiego_4Grupos.json', 'application/json');
       toast('Respaldo JSON descargado.', 'success');
     }
 
     function resetAllClean() {
+      if (!sessionState.isCoordinator) {
+        toast('🔒 Reiniciar todo requiere sesión de coordinador.', 'warn');
+        return;
+      }
       if (!confirm('⚠️ ¿Vaciar los 4 grupos (G1..G4), Conteo 3 y Bitácora en este dispositivo y en Google Sheets?')) return;
       state.sheets = createEmptySheetsMap();
       state.conteo3 = {};
       state.bitacora = [];
+      activeHighlightedRowId = null;
       persistentEventQueue = [];
+      persistentC3Queue.clear();
+      persistentActionQueue = persistentActionQueue.filter(a => a && !['delete_row', 'save_conteo3', 'delete_conteo3'].includes(a.action));
       saveEventQueueToLocalStorage();
+      saveC3QueueToLocalStorage();
+      saveActionQueueToLocalStorage();
       registerLocalTombstone('ALL_SHEETS', 'ALL', '', Date.now());
       sendImmediateCloudAction({
         action: 'clear_conteo',
@@ -8553,7 +8579,7 @@
       try {
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionState));
       } catch (e) {}
-      idbWriteOfflineQueue(undefined, sessionState);
+      idbWriteOfflineQueue(undefined, sessionState, undefined, undefined);
     }
 
     async function initSessionLockState() {
@@ -8851,6 +8877,15 @@
       setTimeout(() => pullFromGoogleSheets(false), jitter);
     }, CLOUD_POLL_MS + 1500);
 
+    // Actualización periódica en vivo para el monitor de Contadores y alertas de desconexión
+    setInterval(() => {
+      const liveTabActive = document.getElementById('tab-bitacora')?.classList.contains('active')
+        || document.getElementById('tab-contadores-vivo')?.classList.contains('active');
+      if (liveTabActive && typeof renderLiveCountersMonitor === 'function') {
+        renderLiveCountersMonitor();
+      }
+    }, 15000);
+
     window.addEventListener('online', () => {
       toast('📶 Conexión recuperada. Sincronizando cola offline...', 'info');
       flushCloudQueue();
@@ -8882,7 +8917,7 @@
         if (persistentActionQueue.length > 0) flushPendingActionsQueue();
         if (persistentC3Queue.size > 0) flushPendingConteo3Queue(false);
         pullFromGoogleSheets(true);
-        if (state.data.length === 0) pullDataMaestroFromCloud(false);
+        if (state.data.length === 0) pullDataMaestroFromCloud(true);
       } else if (!cloudUrl) {
         setCloudPill('syncing', 'Nube San Diego: Configurar URL');
       } else {
@@ -9136,7 +9171,7 @@
         startCamera();
       };
     })();
-  
+
     /* =========================================================================
        MÓDULO DUAL: DATA TIENDA SAN DIEGO (PRINCIPAL) -> DATA GLOBAL (SECUNDARIA)
        + SELECTOR JERÁRQUICO DEPARTAMENTO / GRUPO / SUB GRUPO POR GRUPO
@@ -9390,11 +9425,15 @@
           });
           const res = await resp.json();
           if (!res || !res.ok) throw new Error(res?.error || 'Error subiendo DATA_GLOBAL');
-          if (isLast && res.global_data_version) {
-            const firstSt = state.globalData[0]?.stellar || '';
-            const lastSt = state.globalData[total - 1]?.stellar || '';
-            localGlobalDataSig = `${res.global_data_version}_${res.global_data_count}_${firstSt}|${lastSt}`;
-            localStorage.setItem('stellar_sandiego_global_data_sig', localGlobalDataSig);
+          if (isLast) {
+            if (res.global_data_sig) {
+              localGlobalDataSig = String(res.global_data_sig);
+            } else if (res.global_data_version) {
+              const firstSt = state.globalData[0]?.stellar || '';
+              const lastSt = state.globalData[total - 1]?.stellar || '';
+              localGlobalDataSig = `${res.global_data_version}_${res.global_data_count}_${firstSt}|${lastSt}`;
+            }
+            if (localGlobalDataSig) localStorage.setItem('stellar_sandiego_global_data_sig', localGlobalDataSig);
           }
         }
         setCloudPill('ok', `GLOBAL OK (${total.toLocaleString('es-VE')})`);
@@ -9499,6 +9538,10 @@
     }
 
     function clearGlobalDataOnly() {
+      if (!sessionState.isCoordinator) {
+        toast('🔒 Vaciar DATA_GLOBAL requiere sesión de coordinador.', 'warn');
+        return;
+      }
       if (!confirm('¿Vaciar DATA Maestra Global?')) return;
       state.globalData = [];
       localGlobalDataSig = '';
@@ -9594,7 +9637,6 @@
         btnNo.addEventListener('click', onNo);
         backdrop.addEventListener('click', onBackdropClick);
         document.addEventListener('keydown', onKeyDown, true);
-        // Enfoque seguro en "No, cancelar" para que un Enter automático del lector no agregue por accidente
         requestAnimationFrame(() => { try { btnNo.focus(); } catch (e) {} });
       });
     }
@@ -9720,6 +9762,7 @@
     function promptAddFromGlobalToStore(item) {
       return promptAddFromGlobalToStoreAsync(item);
     }
+
     function refreshCategoryPickerOptions() {
       const numEl = document.getElementById('catPickerGroupNum');
       if (numEl) numEl.textContent = String(state.activeGroup || 1);
@@ -9804,10 +9847,7 @@
         const existingSt = new Set(state.sheets[sh].map(r => padStellar6(r.stellar)).filter(Boolean));
         const existingProvBc = new Set(
           state.sheets[sh]
-            .filter(r => {
-              const s = padStellar6(r.stellar);
-              return !s || s.startsWith('PROV');
-            })
+            .filter(r => !isValidStellarCode(r.stellar))
             .map(r => normCloudBarcode(r.barcode))
             .filter(Boolean)
         );
@@ -9840,7 +9880,7 @@
             bodega: 0,
             piso: 0,
             merma: 0,
-            estado: 'Pendiente',
+            estado: 'Sincronizado',
             _localTouchedAt: nowMs
           });
 
@@ -9892,7 +9932,6 @@
         renderGlobalDataTable();
       }, 450);
     });
-
   </script>
 
   <!-- MODAL DE ADVERTENCIA: SKU ENCONTRADO EN DATA MAESTRA (FUERA DE LA FICHA) -->
@@ -9936,22 +9975,9 @@
       <div id="globalWarningBody" style="font-size:13px; line-height:1.55; color:var(--text, #0f172a); margin-bottom:18px;"></div>
       <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
         <button type="button" id="globalWarningCancelBtn" class="btn btn-ghost">No, cancelar</button>
-        <button type="button" id="globalWarningConfirmBtn" class="btn btn-primary">Sí, agregar a Conteo 1 y 2</button>
+        <button type="button" id="globalWarningConfirmBtn" class="btn btn-warning">Sí, agregar a Conteo 1 y 2</button>
       </div>
     </div>
   </div>
-
-<script>
-
-    setInterval(() => {
-      if (!document.hidden && sessionState.isCoordinator) {
-        const panelId = document.querySelector('.tab-panel.active')?.id || '';
-        if (panelId === 'tab-bitacora' || panelId === 'tab-contadores-vivo') {
-          renderLiveCountersMonitor();
-        }
-      }
-    }, 10000);
-
-</script>
 </body>
 </html>
